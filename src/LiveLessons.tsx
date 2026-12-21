@@ -550,6 +550,8 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
   const [remotePresent, setRemotePresent] = useState(false);
   const localVideoRef = useRef<HTMLDivElement | null>(null);
   const remoteVideoRef = useRef<HTMLDivElement | null>(null);
+  const localVideoTrackRef = useRef<any>(null);
+  const remoteVideoTrackRef = useRef<any>(null);
   const rtcRef = useRef<any>(null);
   const tracksRef = useRef<any[]>([]);
   const cleanupRef = useRef<(() => Promise<void>) | null>(null);
@@ -558,6 +560,18 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
   useEffect(() => {
     return () => { void cleanupRef.current?.(); };
   }, []);
+
+  // The video tiles are rendered only after the RTC join succeeds. Attach tracks
+  // after React mounts those elements, rather than trying to play into null refs.
+  useEffect(() => {
+    if (!joined) return;
+    if (localVideoRef.current && localVideoTrackRef.current) {
+      localVideoTrackRef.current.play(localVideoRef.current);
+    }
+    if (remoteVideoRef.current && remoteVideoTrackRef.current) {
+      remoteVideoTrackRef.current.play(remoteVideoRef.current);
+    }
+  }, [joined]);
 
   const joinCall = async () => {
     setJoining(true);
@@ -572,6 +586,7 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
       try {
         camera = await AgoraRTC.createCameraVideoTrack();
         tracksRef.current.push(camera);
+        localVideoTrackRef.current = camera;
         setCameraAvailable(true);
       } catch {
         setCameraAvailable(false);
@@ -597,6 +612,8 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
           try { track.stop(); } catch { /* already stopped */ }
           try { track.close(); } catch { /* already closed */ }
         });
+        localVideoTrackRef.current = null;
+        remoteVideoTrackRef.current = null;
         try { if (activeRtc) await activeRtc.leave(); } catch { /* already left */ }
       };
 
@@ -604,17 +621,25 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
         await rtc.subscribe(remoteUser, mediaType);
         if (mediaType === "audio") remoteUser.audioTrack?.play();
         if (mediaType === "video") {
+          remoteVideoTrackRef.current = remoteUser.videoTrack;
           setRemotePresent(true);
-          if (remoteVideoRef.current) remoteUser.videoTrack?.play(remoteVideoRef.current);
+          if (remoteVideoRef.current && remoteVideoTrackRef.current) {
+            remoteVideoTrackRef.current.play(remoteVideoRef.current);
+          }
         }
       });
       rtc.on("user-unpublished", (remoteUser: any, mediaType: "audio" | "video") => {
         if (mediaType === "video") {
           try { remoteUser.videoTrack?.stop(); } catch { /* no active video */ }
+          remoteVideoTrackRef.current = null;
           setRemotePresent(false);
         }
       });
-      rtc.on("user-left", () => setRemotePresent(false));
+      rtc.on("user-left", () => {
+        try { remoteVideoTrackRef.current?.stop(); } catch { /* no active remote video */ }
+        remoteVideoTrackRef.current = null;
+        setRemotePresent(false);
+      });
       rtc.on("token-privilege-will-expire", async () => {
         try {
           const refreshed = await client.functions.invoke("agora-token", { body: { bookingId: booking.id } });
@@ -624,7 +649,6 @@ function AgoraCallRoom({ client, booking, session, onClose }: {
 
       setMessage("Connecting to the private lesson…");
       await rtc.join(data.appId, data.channel, data.token, data.uid);
-      if (camera && localVideoRef.current) camera.play(localVideoRef.current);
       await rtc.publish(camera ? [microphone, camera] : [microphone]);
       hasJoinedRef.current = true;
       setJoined(true);
