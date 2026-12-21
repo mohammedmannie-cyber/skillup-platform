@@ -38,6 +38,15 @@ export default function App() {
   const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
 
+  // Keep the authentication flow scaffold available while its form is wired into the UI.
+  void isSupabaseConfigured;
+  void setEmail;
+  void setPassword;
+  void setDisplayName;
+  void authBusy;
+  void authError;
+  void submitAuth;
+
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
