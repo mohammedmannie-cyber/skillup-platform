@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BookOpen, Compass, GraduationCap, House, Menu, Play, Plus,
-  Search, Sparkles, UserRound, Video, Heart, Bookmark,
+  Search, Sparkles, UserRound, Video, Heart, Bookmark, Share2,
   Clock3, ChevronRight, Award, Wallet, Settings, X
 } from "lucide-react";
 
@@ -20,6 +20,7 @@ const videos = [
 
 function App() {
   const [active, setActive] = useState<Tab>("Home");
+  const [started, setStarted] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [liked, setLiked] = useState<string[]>([]);
@@ -50,9 +51,13 @@ function App() {
 
       <main className="main-content">
         {active === "Home" && <>
-          <section className="hero">
-            <div><span className="eyebrow"><Sparkles size={14}/> YOUR NEXT SKILL STARTS HERE</span><h1>Learn something.<br/><em>Become someone.</em></h1><p>Discover practical skills, learn from people who know them, and share what you know with the world.</p><div className="hero-actions"><button className="button gold-button" onClick={() => setActive("Explore")}>Explore skills <ChevronRight size={17}/></button><button className="button outline-button" onClick={() => setActive("Create")}><Video size={17}/> Become a teacher</button></div></div>
-            <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-tile tile-one"><GraduationCap size={26}/><b>Learn</b><small>At your pace</small></div><div className="hero-tile tile-two"><Video size={25}/><b>Share</b><small>Your knowledge</small></div><div className="hero-tile tile-three"><Award size={25}/><b>Grow</b><small>Every day</small></div><div className="hero-center"><span>SK</span><small>YOUR POTENTIAL<br/>HAS NO LIMIT</small></div></div>
+          <section className="feed-page">
+            <div className="feed-tabs"><b>For You</b><span>Following</span><span>Explore</span><Search size={19}/></div>
+            {videos.map((video)=><article className={`feed-video feed-${video.color}`} key={video.name}>
+              <div className="feed-video-art"><span className="feed-skill">{video.tag}</span><div className="feed-play"><Play fill="currentColor" size={30}/></div><div className="feed-overlay"><b>{video.skill}</b><p>Learn practical skills from our community.</p><strong>@{video.name.replaceAll(" ","_")}</strong></div></div>
+              <div className="feed-actions"><button onClick={()=>toggle(liked,video.name,setLiked)}><Heart fill={liked.includes(video.name)?"currentColor":"none"}/><small>{liked.includes(video.name)?"Liked":video.likes}</small></button><button onClick={()=>alert("Comments will be connected when the backend is added.")}><MessageCircle/><small>Comment</small></button><button onClick={()=>alert("Sharing will be enabled in the next integration stage.")}><Share2/><small>Share</small></button><button onClick={()=>toggle(saved,video.name,setSaved)}><Bookmark fill={saved.includes(video.name)?"currentColor":"none"}/><small>Save</small></button></div>
+              <div className="feed-follow"><b>{video.name}</b><button onClick={()=>alert("Follow will be saved to your account after sign-in is connected.")}>＋ Follow</button></div>
+            </article>)}
           </section>
           <section className="section"><div className="section-heading"><div><span className="eyebrow">KEEP DISCOVERING</span><h2>Popular learning paths</h2></div><button className="text-link" onClick={() => setActive("Explore")}>Explore all <ChevronRight size={16}/></button></div><div className="course-grid">{lessons.map((course) => <article className="course-card" key={course.title}><div className={`course-art ${course.color}`}><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><span className="course-meta">{course.level} · {course.category}</span><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => setActive("Learn")}>View course</button></div></div></article>)}</div></section>
           <section className="callout"><div><span className="eyebrow">YOU HAVE SOMETHING TO TEACH</span><h2>Your knowledge can change a life.</h2><p>Share your skills, build your reputation, and earn when students buy your courses.</p></div><button className="button gold-button" onClick={() => setActive("Create")}>Start teaching <ChevronRight size={17}/></button></section>
