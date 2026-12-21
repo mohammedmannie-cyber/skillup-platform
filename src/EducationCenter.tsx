@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import {
-  Award, BookOpen, CheckCircle2, ChevronRight, CircleDollarSign, Clock3,
+  Award, BookOpen, CheckCircle2, ChevronRight, Clock3,
   GraduationCap, LockKeyhole, Plus, RefreshCw, ShieldCheck, Wallet, XCircle
 } from "lucide-react";
 
@@ -150,7 +150,6 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     .filter(row => row.currency === "USD" && (row.status === "pending" || row.status === "approved"))
     .reduce((total, row) => total + row.amount_cents, 0), [withdrawals]);
   const spendableBalance = Math.max(0, availableBalance - reservedBalance);
-  const selectedOrder = useMemo(() => selectedCourse ? orders.find(row => row.course_id === selectedCourse.id) ?? null : null, [orders, selectedCourse]);
 
   const refreshData = async () => {
     if (!client) {
@@ -160,13 +159,19 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     }
     setLoading(true);
     try {
+      const ordersQuery = isAdmin
+        ? client.from("course_orders").select("*").order("created_at", { ascending: false }).limit(100)
+        : client.from("course_orders").select("*").eq("learner_id", user.id).order("created_at", { ascending: false }).limit(100);
+      const withdrawalsQuery = isAdmin
+        ? client.from("withdrawal_requests").select("*").order("created_at", { ascending: false }).limit(100)
+        : client.from("withdrawal_requests").select("*").eq("teacher_id", user.id).order("created_at", { ascending: false }).limit(100);
       const [courseResult, orderResult, enrollmentResult, certificateResult, ledgerResult, withdrawalResult] = await Promise.all([
         client.from("courses").select("*").order("created_at", { ascending: false }).limit(100),
-        client.from("course_orders").select("*").eq("learner_id", user.id).order("created_at", { ascending: false }).limit(100),
+        ordersQuery,
         client.from("enrollments").select("*").eq("learner_id", user.id).order("enrolled_at", { ascending: false }).limit(100),
         client.from("certificates").select("*").eq("learner_id", user.id).order("issued_at", { ascending: false }).limit(100),
         client.from("wallet_ledger").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
-        client.from("withdrawal_requests").select("*").eq("teacher_id", user.id).order("created_at", { ascending: false }).limit(100),
+        withdrawalsQuery,
       ]);
       const firstError = courseResult.error || orderResult.error || enrollmentResult.error || certificateResult.error || ledgerResult.error || withdrawalResult.error;
       if (firstError) throw firstError;
