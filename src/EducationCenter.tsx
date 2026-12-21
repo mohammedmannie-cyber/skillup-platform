@@ -67,7 +67,7 @@ type Certificate = {
 type LedgerEntry = {
   id: string;
   account_type: "teacher" | "platform";
-  entry_type: "course_sale_credit" | "withdrawal_debit" | "refund_reversal";
+  entry_type: "course_sale_credit" | "live_lesson_sale_credit" | "withdrawal_debit" | "refund_reversal";
   amount_cents: number;
   currency: string;
   description: string;
