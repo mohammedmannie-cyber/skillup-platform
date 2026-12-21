@@ -1120,3 +1120,151 @@ button, .button { font-size: 17px; }
 .tiktok-source-credit a:last-child {
   color: rgba(255,255,255,.82);
 }
+
+
+/* SKILLUP live one-to-one lessons and Agora classroom */
+.live-lessons-page{min-height:68vh;padding-top:46px;padding-bottom:78px}
+.live-page-heading{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:36px 40px;background:linear-gradient(125deg,#101b35,#1d2d4e);border-radius:22px;color:#fff;margin-bottom:42px;overflow:hidden}
+.live-page-heading .eyebrow{color:var(--gold)}
+.live-page-heading .page-title{color:#fff;font-size:clamp(34px,4vw,50px);margin:14px 0 10px}
+.live-page-heading p{max-width:620px;color:#d0d6e2;line-height:1.7;margin:0}
+.live-heading-mark{width:110px;height:110px;flex:0 0 110px;border:1px solid #d9ad5570;border-radius:28px;display:grid;place-items:center;align-content:center;gap:7px;color:var(--gold);background:#ffffff0c}
+.live-heading-mark span{font-weight:800;letter-spacing:2px;font-size:12px}
+.live-section-title{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:34px 0 18px}
+.live-section-title h2{font:600 27px 'Playfair Display';color:var(--navy);margin:6px 0 0}
+.live-refresh{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:9px;padding:10px 13px;display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px}
+.live-session-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.live-session-card{border:1px solid var(--line);border-radius:15px;background:#fff;padding:20px;box-shadow:0 8px 24px #16244309;display:flex;flex-direction:column;min-height:230px}
+.live-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.live-card-top strong{color:#92702e;font-size:15px}
+.live-type-pill{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:6px 10px;background:#f5f1e8;color:#82642c;font-size:10px;font-weight:800;letter-spacing:.3px}
+.live-session-card h3,.live-booking-info h3{color:var(--navy);font:600 19px 'Playfair Display';margin:0 0 8px}
+.live-session-card>p{color:var(--muted);font-size:12px;line-height:1.65;flex:1;margin:0 0 15px}
+.live-session-meta{display:flex;flex-wrap:wrap;gap:9px 14px;color:#6b7588;font-size:11px;margin-bottom:17px}
+.live-session-meta span{display:flex;align-items:center;gap:6px}
+.live-primary-button,.live-secondary-button,.live-quiet-button{border-radius:9px;min-height:42px;padding:10px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:12px;transition:transform .15s,opacity .15s}
+.live-primary-button{background:var(--navy);border:1px solid var(--navy);color:#fff}
+.live-primary-button:hover{background:#1d2d4e;transform:translateY(-1px)}
+.live-secondary-button{background:#f3efe5;border:1px solid #e5d9bd;color:#6d5425}
+.live-secondary-button:hover{background:#ece3d1}
+.live-quiet-button{background:#fff;border:1px solid var(--line);color:#677187}
+.live-primary-button:disabled,.live-secondary-button:disabled,.live-quiet-button:disabled,.live-refresh:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.live-teacher-panel,.live-admin-panel{margin-top:48px;border:1px solid var(--line);border-radius:18px;padding:25px;background:#fff;box-shadow:0 8px 28px #17233e08}
+.live-teacher-panel .live-section-title,.live-admin-panel .live-section-title{margin-top:0}
+.live-approved{display:inline-flex;align-items:center;gap:6px;border-radius:30px;background:#eef5ef;color:#3d7852;padding:7px 10px;font-size:10px;font-weight:800}
+.live-create-form{display:grid;gap:15px}
+.live-create-form label,.live-payment-reference label,.live-commission-form label{display:grid;gap:7px;color:#566177;font-size:11px;font-weight:700}
+.live-create-form input,.live-create-form textarea,.live-create-form select,.live-payment-reference input,.live-refund-actions input,.live-commission-form input{width:100%;min-width:0;border:1px solid #e1e5ed;border-radius:9px;background:#fff;padding:12px 13px;color:var(--navy);font:500 13px 'DM Sans';outline:0}
+.live-create-form input:focus,.live-create-form textarea:focus,.live-create-form select:focus,.live-payment-reference input:focus,.live-refund-actions input:focus,.live-commission-form input:focus{border-color:#c5a05a;box-shadow:0 0 0 3px #d9ad5520}
+.live-create-form textarea{resize:vertical;line-height:1.6}
+.live-form-grid{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:13px}
+.live-form-hint{font-size:11px;line-height:1.6;color:#7b8495;margin:0}
+.live-my-slots{margin-top:27px;border-top:1px solid var(--line);padding-top:20px}
+.live-my-slots h3,.live-admin-list h3{font:600 18px 'Playfair Display';color:var(--navy);margin:0 0 13px}
+.live-list-row,.live-admin-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid #edf0f4}
+.live-list-row:last-child,.live-admin-row:last-child{border-bottom:0}
+.live-list-row>div:first-child,.live-admin-row>div:first-child{display:grid;gap:4px}
+.live-list-row b,.live-admin-row b{font-size:12px;color:var(--navy)}
+.live-list-row small,.live-admin-row small{font-size:10px;color:var(--muted)}
+.live-row-actions{display:flex;align-items:center;gap:12px}
+.live-row-actions>span{font-size:12px;font-weight:800;color:#8a6b30}
+.live-my-bookings{margin-top:50px}
+.live-booking-card{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:12px;background:#fff}
+.live-booking-info{min-width:0;flex:1}
+.live-booking-info h3{margin-top:10px}
+.live-booking-info>p{font-size:12px;color:var(--muted);margin:0 0 12px}
+.live-status-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:9px 0 4px}
+.live-status-line>b{font-size:12px;color:#8c6c2e;margin-left:4px}
+.live-status-pill{display:inline-flex;padding:5px 8px;border-radius:20px;background:#f2f3f6;color:#667085;font-size:9px;font-weight:800;text-transform:capitalize}
+.live-status-pill.confirmed,.live-status-pill.paid,.live-status-pill.not_required,.live-status-pill.completed{background:#edf5ef;color:#3f7955}
+.live-status-pill.awaiting_payment,.live-status-pill.pending,.live-status-pill.refund_requested{background:#fbf3e4;color:#92702e}
+.live-status-pill.cancelled,.live-status-pill.refunded{background:#f8eeee;color:#9c5656}
+.live-booking-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:145px}
+.live-payment-reference{display:flex;align-items:end;gap:10px;max-width:620px;margin-top:15px;flex-wrap:wrap}
+.live-payment-reference label{flex:1;min-width:220px}
+.live-payment-reference>small{width:100%;color:#8b7035;font-size:10px}
+.live-refund-note{font-size:11px!important;color:#936a2b!important;margin-top:10px!important}
+.live-commission-form{display:grid;grid-template-columns:1fr minmax(170px,.4fr) auto;align-items:end;gap:13px;background:#f8f7f3;padding:17px;border-radius:12px}
+.live-commission-form>div b{font-size:13px;color:var(--navy)}
+.live-commission-form>div p{font-size:11px;line-height:1.5;color:var(--muted);margin:5px 0 0}
+.live-commission-form>small{grid-column:1/-1;color:#8b7035;font-size:10px}
+.live-admin-list{margin-top:25px}
+.live-refund-actions{display:flex;align-items:center;gap:8px;max-width:480px}
+.live-refund-actions input{min-width:150px}
+.live-notice{display:flex;align-items:flex-start;gap:10px;border-radius:10px;padding:13px 15px;margin:15px 0;font-size:12px;line-height:1.5}
+.live-notice.success{background:#edf5ef;color:#356c4b;border:1px solid #d9e9dd}
+.live-notice.error{background:#fbefef;color:#9a4646;border:1px solid #f1dada}
+.live-loading,.live-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border:1px dashed #dfe3eb;border-radius:14px;padding:38px 22px;color:#7a8497}
+.live-empty h2,.live-empty h3{font:600 20px 'Playfair Display';color:var(--navy);margin:4px 0 0}
+.live-empty p{font-size:12px;margin:0;line-height:1.6}
+.live-empty.compact{padding:22px}
+.live-muted{font-size:12px;color:var(--muted)}
+.live-loading{flex-direction:row;padding:25px}
+.spin{animation:live-spin 1s linear infinite}
+@keyframes live-spin{to{transform:rotate(360deg)}}
+.live-call-room{position:fixed;inset:0;z-index:30;background:#0c1425;color:#fff;display:flex;flex-direction:column;padding:22px;overflow:auto}
+.live-call-header{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:14px;max-width:1200px;width:100%;margin:0 auto 20px}
+.live-back-button{justify-self:start;display:flex;align-items:center;gap:8px;color:#d8deea;background:transparent;border:0;font-size:12px;font-weight:700}
+.live-call-header .eyebrow{color:var(--gold)}
+.live-call-header h2{font:600 20px 'Playfair Display';margin:4px 0 0;color:#fff}
+.live-call-status{justify-self:end;display:flex;align-items:center;gap:8px;color:#c4cfdb;font-size:11px}
+.live-call-status>span{width:8px;height:8px;border-radius:50%;background:#65c58a;box-shadow:0 0 0 4px #65c58a22}
+.live-call-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:360px;flex:1;max-width:1200px;width:100%;margin:0 auto;gap:14px}
+.live-remote-stage{position:relative;width:min(100%,1000px);height:min(65vh,650px);min-height:300px;border-radius:18px;overflow:hidden;background:#17233e;border:1px solid #ffffff18}
+.live-remote-video,.live-local-video{position:absolute;inset:0;width:100%;height:100%}
+.live-remote-video video,.live-local-video video{width:100%!important;height:100%!important;object-fit:cover!important}
+.live-stage-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c7d0df;text-align:center}
+.live-stage-placeholder b{font-size:14px}
+.live-stage-placeholder span{font-size:11px;color:#8f9bb0}
+.live-local-stage{position:absolute;right:28px;bottom:24px;width:190px;height:130px;border:1px solid #ffffff4c;border-radius:12px;overflow:hidden;background:#263451;box-shadow:0 8px 24px #0006}
+.live-local-stage>small{position:absolute;left:9px;bottom:7px;color:#fff;text-shadow:0 1px 3px #000;font-size:10px;z-index:2}
+.live-local-camera-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#263451;color:#d0d8e6;font-size:10px}
+.live-call-controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:22px 0 12px}
+.live-control-button{display:grid;justify-items:center;gap:5px;border:0;background:transparent;color:#f1f3f8;min-width:62px}
+.live-control-button>span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#24334f}
+.live-control-button.off>span{background:#774747}
+.live-control-button small{font-size:10px;color:#d5dae5}
+.live-control-button:disabled{opacity:.35;cursor:not-allowed}
+.live-end-button{display:flex;align-items:center;gap:9px;border:0;border-radius:30px;background:#b84747;color:#fff;padding:13px 20px;font-size:12px;font-weight:800}
+.live-end-button:disabled{opacity:.55}
+.live-call-footnote{display:flex;justify-content:center;align-items:center;gap:6px;color:#9aa6ba;font-size:10px;margin:6px 0 0}
+@media(max-width:900px){
+ .live-session-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .live-call-header{grid-template-columns:1fr 1.5fr}
+ .live-call-status{grid-column:1/-1;justify-self:center}
+}
+@media(max-width:700px){
+ .live-lessons-page{padding-top:25px}
+ .live-page-heading{padding:25px 22px;border-radius:17px;margin-bottom:30px}
+ .live-heading-mark{width:70px;height:70px;flex-basis:70px;border-radius:19px}
+ .live-heading-mark svg{width:23px}
+ .live-page-heading .page-title{font-size:34px}
+ .live-page-heading p{font-size:12px}
+ .live-session-grid{grid-template-columns:1fr}
+ .live-teacher-panel,.live-admin-panel{padding:18px;margin-top:34px}
+ .live-section-title h2{font-size:23px}
+ .live-form-grid{grid-template-columns:1fr}
+ .live-booking-card{flex-direction:column;padding:16px}
+ .live-booking-actions{width:100%;min-width:0;flex-direction:row;flex-wrap:wrap}
+ .live-payment-reference{align-items:stretch}
+ .live-payment-reference label{min-width:100%}
+ .live-commission-form{grid-template-columns:1fr}
+ .live-commission-form>small{grid-column:auto}
+ .live-admin-row{align-items:flex-start;flex-direction:column}
+ .live-refund-actions{width:100%;max-width:none;flex-direction:column;align-items:stretch}
+ .live-refund-actions input{width:100%}
+ .live-call-room{padding:12px}
+ .live-call-header{grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+ .live-call-header>div{text-align:center}
+ .live-call-header h2{font-size:18px}
+ .live-call-status{grid-column:auto;justify-self:center}
+ .live-back-button{justify-self:center}
+ .live-call-stage{min-height:300px}
+ .live-remote-stage{height:55vh;min-height:260px}
+ .live-local-stage{width:120px;height:90px;right:12px;bottom:15px}
+ .live-call-controls{gap:7px;padding:16px 0 8px}
+ .live-control-button{min-width:53px}
+ .live-control-button>span{width:41px;height:41px}
+ .live-end-button{padding:12px 15px;font-size:11px}
+ .live-call-footnote{font-size:9px;text-align:center}
+}
