@@ -129,7 +129,8 @@ export default function App() {
   const [commentDraft, setCommentDraft] = useState("");
   const [commentSending, setCommentSending] = useState(false);
   const [commentError, setCommentError] = useState("");
-  const [soundOn, setSoundOn] = useState(false);
+  const [soundOnVideoId, setSoundOnVideoId] = useState<string | null>(null);
+  const soundOnVideoIdRef = useRef<string | null>(null);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
 
   const navigate = (path: string, replace = false) => {
@@ -402,11 +403,29 @@ export default function App() {
           players.forEach((other) => {
             if (other !== player) other.pause();
           });
-          player.muted = !soundOn;
+          const videoId = player.dataset.videoId ?? null;
+          player.muted = !videoId || soundOnVideoIdRef.current !== videoId;
           void player.play().then(() => {
-            setPlayingVideoId(player.dataset.videoId ?? null);
-          }).catch(() => {
-            setPlayingVideoId(null);
+            setPlayingVideoId(videoId);
+          }).catch(async () => {
+            // Browsers may reject audible autoplay when the user scrolls to a new video.
+            // Retry muted so scrolling never leaves the feed frozen on a paused video.
+            if (!player.muted) {
+              player.muted = true;
+              if (soundOnVideoIdRef.current === videoId) {
+                soundOnVideoIdRef.current = null;
+                setSoundOnVideoId(null);
+              }
+              try {
+                await player.play();
+                setPlayingVideoId(videoId);
+                showNotice("Tap the sound button on this video to hear it.");
+              } catch {
+                setPlayingVideoId(null);
+              }
+            } else {
+              setPlayingVideoId(null);
+            }
           });
         } else {
           player.pause();
@@ -417,7 +436,7 @@ export default function App() {
 
     players.forEach((player) => observer.observe(player));
     return () => observer.disconnect();
-  }, [active, videos, feedTab, following, soundOn]);
+  }, [active, videos, feedTab, following]);
 
   useEffect(() => {
     if (!commentVideo || !supabase) return;
@@ -898,7 +917,7 @@ export default function App() {
       .find((element) => element.dataset.videoId === videoId);
     if (!player) return;
     if (player.paused) {
-      player.muted = !soundOn;
+      player.muted = soundOnVideoIdRef.current !== videoId;
       void player.play().then(() => setPlayingVideoId(videoId)).catch(() => showNotice("Tap the video again to start playback."));
     } else {
       player.pause();
@@ -906,13 +925,33 @@ export default function App() {
     }
   };
 
-  const handleToggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
+  const handleToggleSound = (videoId: string) => {
+    // Sound is enabled for the video the learner explicitly tapped. This keeps
+    // the next scroll-autoplay video muted until it receives its own sound tap.
+    const nextVideoId = soundOnVideoIdRef.current === videoId ? null : videoId;
+    soundOnVideoIdRef.current = nextVideoId;
+    setSoundOnVideoId(nextVideoId);
+
     const players = Array.from(feedScrollRef.current?.querySelectorAll<HTMLVideoElement>("video[data-skillup-video]") ?? []);
-    players.forEach((player) => { player.muted = !next; });
-    const activePlayer = players.find((player) => player.dataset.videoId === playingVideoId);
-    if (next && activePlayer) void activePlayer.play().catch(() => showNotice("Tap the video to enable sound."));
+    players.forEach((player) => {
+      player.muted = player.dataset.videoId !== nextVideoId;
+    });
+
+    if (!nextVideoId) return;
+    const player = players.find((element) => element.dataset.videoId === videoId);
+    if (!player) return;
+
+    // This play call happens directly inside the user's tap, which is required
+    // by mobile browsers before they allow audio playback.
+    player.muted = false;
+    void player.play().then(() => {
+      setPlayingVideoId(videoId);
+    }).catch(() => {
+      player.muted = true;
+      soundOnVideoIdRef.current = null;
+      setSoundOnVideoId(null);
+      showNotice("This video could not play with sound. Check that the uploaded file includes an audio track.");
+    });
   };
 
   const handleOpenComments = (video: VideoItem) => {
@@ -1146,7 +1185,7 @@ export default function App() {
                   src={video.videoUrl}
                   playsInline
                   loop
-                  muted={!soundOn}
+                  muted={soundOnVideoId !== video.id}
                   preload="metadata"
                   aria-label={video.title}
                   onClick={() => handleTogglePlayback(video.id)}
@@ -1211,9 +1250,9 @@ export default function App() {
                     <Share2/>
                     <small>Share</small>
                   </button>
-                  <button className="tiktok-action tiktok-sound-button" aria-label={soundOn ? "Mute video" : "Turn on sound"} onClick={handleToggleSound}>
-                    {soundOn ? <Volume2/> : <VolumeX/>}
-                    <small>{soundOn ? "Sound on" : "Muted"}</small>
+                  <button className="tiktok-action tiktok-sound-button" aria-label={soundOnVideoId === video.id ? "Mute video" : "Turn on sound"} onClick={() => handleToggleSound(video.id)}>
+                    {soundOnVideoId === video.id ? <Volume2/> : <VolumeX/>}
+                    <small>{soundOnVideoId === video.id ? "Sound on" : "Muted"}</small>
                   </button>
                 </div>
                 {playingVideoId !== video.id && (
