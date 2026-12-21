@@ -668,6 +668,9 @@ function AdminTeacherQueue({ client, busy, setNotice, notes, setNotes, onReview 
     {application.motivation && <p><b>Why they want to teach:</b> {application.motivation}</p>}
     {application.portfolio_url && <a href={application.portfolio_url} target="_blank" rel="noreferrer">Open portfolio</a>}
     <label>Review note<textarea rows={2} value={notes[application.id] ?? ""} onChange={event => setNotes(current => ({...current,[application.id]:event.target.value}))} placeholder="Reason or feedback for the applicant"/></label>
-    <div className="edu-action-row"><button className="edu-primary" disabled={busy} onClick={() => void onReview(application,"approved")}>Approve teacher</button><button className="edu-danger" disabled={busy || !(notes[application.id] ?? "").trim()} onClick={() => void onReview(application,"rejected")}>Reject</button></div>
+    <div className="edu-action-row">
+      <button className="edu-primary" disabled={busy} onClick={() => void (async () => { await onReview(application,"approved"); await load(); })()}>Approve teacher</button>
+      <button className="edu-danger" disabled={busy || !(notes[application.id] ?? "").trim()} onClick={() => void (async () => { await onReview(application,"rejected"); await load(); })()}>Reject</button>
+    </div>
   </article>)}</div>;
 }
