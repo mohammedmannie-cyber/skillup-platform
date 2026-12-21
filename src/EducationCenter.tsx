@@ -342,11 +342,18 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     setCompletedLessonIds(nextIds);
 
     if (lessons.length > 0 && lessons.every(item => nextIds.includes(item.id))) {
-      const { data, error: certificateError } = await client.rpc("issue_course_certificate", { p_course_id: selectedCourse.id });
+      const { data: certificate, error: certificateError } = await client
+        .from("certificates")
+        .select("certificate_code")
+        .eq("learner_id", user.id)
+        .eq("course_id", selectedCourse.id)
+        .maybeSingle();
       if (certificateError) setNotice(certificateError.message);
-      else {
-        setNotice("Course completed! Your certificate is ready: " + String(data));
+      else if (certificate) {
+        setNotice("Course completed! Your certificate is ready: " + certificate.certificate_code);
         await refreshData();
+      } else {
+        setNotice("All lessons are complete. Your certificate is being generated.");
       }
     } else {
       setNotice("Lesson marked complete.");
@@ -362,11 +369,13 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     const cents = Math.round(amount * 100);
     if (cents > spendableBalance) { setNotice("The amount is higher than your available wallet balance."); return; }
     setBusy(true);
-    const { error } = await client.rpc("request_course_withdrawal", {
-      p_amount_cents: cents,
-      p_currency: "USD",
-      p_payout_method: withdrawMethod,
-      p_payout_details: withdrawDetails.trim(),
+    const { error } = await client.from("withdrawal_requests").insert({
+      teacher_id: user.id,
+      amount_cents: cents,
+      currency: "USD",
+      payout_method: withdrawMethod,
+      payout_details: withdrawDetails.trim(),
+      status: "pending",
     });
     setBusy(false);
     if (error) setNotice(error.message);
