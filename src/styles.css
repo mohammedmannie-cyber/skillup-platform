@@ -1084,8 +1084,11 @@ button, .button { font-size: 17px; }
 
 /* Credited, openly licensed starter clips in the SKILLUP For You feed */
 .tiktok-featured-video {
-  object-fit: contain !important;
-  background: #080d19;
+  /* Keep the sample clips full-screen like member videos instead of shrinking
+     landscape/source-ratio footage into a small centered rectangle. */
+  object-fit: cover !important;
+  object-position: center center;
+  background: #000;
 }
 .tiktok-featured-label {
   display: inline-flex;
