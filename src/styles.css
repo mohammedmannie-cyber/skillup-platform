@@ -1080,3 +1080,40 @@ button, .button { font-size: 17px; }
   .edu-wallet-summary { padding:16px; }
   .edu-wallet-summary h2 { font-size:27px; }
 }
+
+
+/* Credited, openly licensed starter clips in the SKILLUP For You feed */
+.tiktok-featured-video {
+  object-fit: contain !important;
+  background: #080d19;
+}
+.tiktok-featured-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid rgba(238,195,84,.78);
+  border-radius: 5px;
+  color: #f4cf6b;
+  background: rgba(12,20,37,.72);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+.tiktok-source-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  margin-top: 7px;
+  font-size: 9px;
+  line-height: 1.35;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9);
+}
+.tiktok-source-credit a {
+  color: #f4d57c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tiktok-source-credit a:last-child {
+  color: rgba(255,255,255,.82);
+}
