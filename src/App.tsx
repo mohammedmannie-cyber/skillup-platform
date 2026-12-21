@@ -36,6 +36,25 @@ type VideoComment = {
   body: string;
   created_at: string;
 };
+type ProfileRecord = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  bio: string;
+  country: string;
+};
+type TeacherApplication = {
+  id: string;
+  user_id: string;
+  expertise: string;
+  experience: string;
+  portfolio_url: string | null;
+  status: "pending" | "approved" | "rejected";
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+};
 type VideoItem = VideoRow & { videoUrl: string };
 
 const TAB_ROUTES: Record<Tab, string> = {
@@ -86,6 +105,23 @@ export default function App() {
   const commentsRef = useRef<VideoComment[]>([]);
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likePending, setLikePending] = useState<string[]>([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileCountry, setProfileCountry] = useState("");
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [profileError, setProfileError] = useState("");
+  const [profileSuccess, setProfileSuccess] = useState("");
+  const [teacherApplication, setTeacherApplication] = useState<TeacherApplication | null>(null);
+  const [teacherApplicationLoading, setTeacherApplicationLoading] = useState(false);
+  const [teacherApplicationSending, setTeacherApplicationSending] = useState(false);
+  const [teacherExpertise, setTeacherExpertise] = useState("");
+  const [teacherExperience, setTeacherExperience] = useState("");
+  const [teacherPortfolio, setTeacherPortfolio] = useState("");
+  const [teacherApplicationError, setTeacherApplicationError] = useState("");
+  const [teacherApplicationSuccess, setTeacherApplicationSuccess] = useState("");
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [followCounts, setFollowCounts] = useState<Record<string, number>>({});
   const [commentVideo, setCommentVideo] = useState<VideoItem | null>(null);
@@ -168,6 +204,74 @@ export default function App() {
       if (tab) setActiveState(tab);
     }
   }, [authReady, authUser, currentPath]);
+
+  useEffect(() => {
+    if (!authUser || !supabase) {
+      setProfileName("");
+      setProfileBio("");
+      setProfileCountry("");
+      setProfileAvatarUrl("");
+      setSelectedAvatar(null);
+      setTeacherApplication(null);
+      return;
+    }
+
+    const client = supabase;
+    let active = true;
+    setProfileLoading(true);
+    setTeacherApplicationLoading(true);
+    setProfileError("");
+    setTeacherApplicationError("");
+
+    const loadAccountDetails = async () => {
+      const [profileResult, applicationResult] = await Promise.all([
+        client
+          .from("profiles")
+          .select("id,email,full_name,avatar_url,bio,country")
+          .eq("id", authUser.id)
+          .maybeSingle(),
+        client
+          .from("teacher_applications")
+          .select("id,user_id,expertise,experience,portfolio_url,status,review_note,reviewed_at,created_at")
+          .eq("user_id", authUser.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+
+      if (!active) return;
+
+      if (profileResult.error) {
+        setProfileError(profileResult.error.message);
+      } else {
+        const record = profileResult.data as ProfileRecord | null;
+        setProfileName(record?.full_name || authUser.user_metadata?.full_name || authUser.user_metadata?.name || "");
+        setProfileBio(record?.bio ?? "");
+        setProfileCountry(record?.country ?? "");
+        setProfileAvatarUrl(record?.avatar_url ?? "");
+      }
+
+      if (applicationResult.error) {
+        setTeacherApplicationError(applicationResult.error.message);
+      } else {
+        setTeacherApplication((applicationResult.data as TeacherApplication | null) ?? null);
+      }
+
+      setProfileLoading(false);
+      setTeacherApplicationLoading(false);
+    };
+
+    void loadAccountDetails().catch((error) => {
+      if (!active) return;
+      const message = error instanceof Error ? error.message : "Could not load your account details.";
+      setProfileError(message);
+      setTeacherApplicationError(message);
+      setProfileLoading(false);
+      setTeacherApplicationLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [authUser?.id]);
 
   useEffect(() => {
     if (!authUser || !supabase) {
@@ -442,6 +546,182 @@ export default function App() {
       const message = error instanceof Error ? error.message : "Unknown authentication error";
       showNotice(`Could not verify your login: ${message}`);
       return null;
+    }
+  };
+
+  const handleAvatarFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null;
+    setProfileError("");
+    setProfileSuccess("");
+    if (!file) {
+      setSelectedAvatar(null);
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProfileError("Choose a JPG, PNG or WebP profile photo.");
+      setSelectedAvatar(null);
+      event.currentTarget.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError("Your profile photo must be 5 MB or smaller.");
+      setSelectedAvatar(null);
+      event.currentTarget.value = "";
+      return;
+    }
+    setSelectedAvatar(file);
+  };
+
+  const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) {
+      setProfileError("SKILLUP cannot connect to your account service. Please refresh.");
+      return;
+    }
+    const fullName = profileName.trim();
+    if (fullName.length < 2 || fullName.length > 80) {
+      setProfileError("Your name must be between 2 and 80 characters.");
+      return;
+    }
+    if (profileBio.trim().length > 500 || profileCountry.trim().length > 100) {
+      setProfileError("Please shorten your profile details and try again.");
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError("");
+    setProfileSuccess("");
+    let uploadedAvatarPath: string | null = null;
+
+    try {
+      const actor = await getVerifiedActionUser();
+      if (!actor) throw new Error("Your login session has expired. Please sign in again.");
+
+      let avatarUrl = profileAvatarUrl;
+      if (selectedAvatar) {
+        const extension = selectedAvatar.type === "image/jpeg" ? "jpg"
+          : selectedAvatar.type === "image/png" ? "png" : "webp";
+        uploadedAvatarPath = `${actor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("skillup-avatars")
+          .upload(uploadedAvatarPath, selectedAvatar, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: selectedAvatar.type,
+          });
+        if (uploadError) throw uploadError;
+
+        avatarUrl = supabase.storage.from("skillup-avatars").getPublicUrl(uploadedAvatarPath).data.publicUrl;
+      }
+
+      const profileValues = {
+        email: actor.email ?? signedInEmail,
+        full_name: fullName,
+        bio: profileBio.trim(),
+        country: profileCountry.trim(),
+        avatar_url: avatarUrl || null,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data: updatedProfile, error: updateError } = await supabase
+        .from("profiles")
+        .update(profileValues)
+        .eq("id", actor.id)
+        .select("id")
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+
+      if (!updatedProfile) {
+        const { error: insertError } = await supabase
+          .from("profiles")
+          .insert({ id: actor.id, ...profileValues });
+        if (insertError) throw insertError;
+      }
+
+      setProfileAvatarUrl(avatarUrl);
+      setSelectedAvatar(null);
+      setProfileSuccess("Your profile has been saved.");
+      setProfileError("");
+      if (uploadedAvatarPath && profileAvatarUrl) {
+        const previousMarker = "/storage/v1/object/public/skillup-avatars/";
+        const previousPath = profileAvatarUrl.includes(previousMarker)
+          ? profileAvatarUrl.split(previousMarker)[1]
+          : null;
+        if (previousPath && !previousPath.startsWith(actor.id + "/")) {
+          console.warn("Skipped deleting a profile photo outside the current account folder.");
+        } else if (previousPath) {
+          await supabase.storage.from("skillup-avatars").remove([decodeURIComponent(previousPath)]).catch(() => undefined);
+        }
+      }
+    } catch (error) {
+      if (uploadedAvatarPath) {
+        await supabase.storage.from("skillup-avatars").remove([uploadedAvatarPath]).catch(() => undefined);
+      }
+      const message = error instanceof Error ? error.message : "Your profile could not be saved.";
+      console.error("SKILLUP profile save failed", error);
+      setProfileError(message);
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleTeacherApplicationSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) {
+      setTeacherApplicationError("SKILLUP cannot connect to its account service. Please refresh.");
+      return;
+    }
+    const expertise = teacherExpertise.trim();
+    const experience = teacherExperience.trim();
+    const portfolio = teacherPortfolio.trim();
+
+    if (expertise.length < 2 || expertise.length > 120) {
+      setTeacherApplicationError("Tell us your area of expertise (2–120 characters).");
+      return;
+    }
+    if (experience.length > 2000) {
+      setTeacherApplicationError("Please keep your experience within 2,000 characters.");
+      return;
+    }
+    if (portfolio && !/^https?:\/\//i.test(portfolio)) {
+      setTeacherApplicationError("Enter a full portfolio link beginning with https:// or http://.");
+      return;
+    }
+
+    setTeacherApplicationSending(true);
+    setTeacherApplicationError("");
+    setTeacherApplicationSuccess("");
+    try {
+      const actor = await getVerifiedActionUser();
+      if (!actor) throw new Error("Your login session has expired. Please sign in again.");
+
+      const { data, error } = await supabase
+        .from("teacher_applications")
+        .insert({
+          user_id: actor.id,
+          expertise,
+          experience,
+          portfolio_url: portfolio || null,
+        })
+        .select("id,user_id,expertise,experience,portfolio_url,status,review_note,reviewed_at,created_at")
+        .single();
+
+      if (error) throw error;
+      setTeacherApplication(data as TeacherApplication);
+      setTeacherExpertise("");
+      setTeacherExperience("");
+      setTeacherPortfolio("");
+      setTeacherApplicationSuccess("Your teacher application has been submitted for review.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Your application could not be submitted.";
+      console.error("SKILLUP teacher application failed", error);
+      setTeacherApplicationError(message.includes("teacher_applications_one_pending_per_user_idx")
+        ? "You already have an application awaiting review."
+        : message);
+    } finally {
+      setTeacherApplicationSending(false);
     }
   };
 
@@ -959,34 +1239,143 @@ export default function App() {
               </button>
             </form>
           </div>
-          <div className="create-grid">
-            <article>
+          <section className="teacher-application-panel" id="teacher-application">
+            <div className="teacher-panel-heading">
               <div className="create-icon"><GraduationCap/></div>
-              <h2>Apply to teach</h2>
-              <p>Build a teacher profile and submit your course ideas for review.</p>
-              <button className="button gold-button" onClick={() => showNotice("Teacher applications will be connected to the review system.")}>Apply as teacher <ChevronRight size={17}/></button>
-            </article>
-          </div>
+              <div>
+                <span className="eyebrow">TEACH ON SKILLUP</span>
+                <h2>Apply to become a teacher</h2>
+                <p>Tell us what you can teach. Applications are saved privately to your account and reviewed before teacher course publishing is enabled.</p>
+              </div>
+            </div>
+
+            {teacherApplicationLoading && <p className="notice">Checking your application status…</p>}
+            {!teacherApplicationLoading && teacherApplication?.status === "pending" && (
+              <div className="application-status pending">
+                <b>Application submitted · Pending review</b>
+                <span>Submitted {new Date(teacherApplication.created_at).toLocaleDateString()}. You can check this status again from your Profile.</span>
+              </div>
+            )}
+            {!teacherApplicationLoading && teacherApplication?.status === "approved" && (
+              <div className="application-status approved">
+                <b>Your teacher application is approved.</b>
+                <span>Teacher course publishing will be available once the course creation and review tools are connected.</span>
+              </div>
+            )}
+            {!teacherApplicationLoading && teacherApplication?.status === "rejected" && (
+              <div className="application-status rejected">
+                <b>Your previous application was not approved.</b>
+                {teacherApplication.review_note && <span>Review note: {teacherApplication.review_note}</span>}
+                <span>You may submit a new application with updated details.</span>
+              </div>
+            )}
+
+            {!teacherApplicationLoading && teacherApplication?.status !== "pending" && teacherApplication?.status !== "approved" && (
+              <form className="teacher-application-form" onSubmit={handleTeacherApplicationSubmit}>
+                <label htmlFor="teacher-expertise">What skill or subject can you teach?
+                  <input id="teacher-expertise" value={teacherExpertise} onChange={event => setTeacherExpertise(event.target.value)} maxLength={120} placeholder="For example: Graphic design, coding, business…" required disabled={teacherApplicationSending}/>
+                </label>
+                <label htmlFor="teacher-experience">Your teaching or practical experience
+                  <textarea id="teacher-experience" value={teacherExperience} onChange={event => setTeacherExperience(event.target.value)} maxLength={2000} rows={4} placeholder="Describe your experience, projects or qualifications…" disabled={teacherApplicationSending}/>
+                </label>
+                <label htmlFor="teacher-portfolio">Portfolio or website (optional)
+                  <input id="teacher-portfolio" type="url" value={teacherPortfolio} onChange={event => setTeacherPortfolio(event.target.value)} maxLength={400} placeholder="https://…" disabled={teacherApplicationSending}/>
+                </label>
+                {teacherApplicationError && <p className="form-error" role="alert">{teacherApplicationError}</p>}
+                {teacherApplicationSuccess && <p className="form-success" role="status">{teacherApplicationSuccess}</p>}
+                <button className="button gold-button" type="submit" disabled={teacherApplicationSending || teacherExpertise.trim().length < 2}>
+                  <GraduationCap size={17}/>{teacherApplicationSending ? "Submitting…" : teacherApplication?.status === "rejected" ? "Submit a new application" : "Submit teacher application"}
+                </button>
+              </form>
+            )}
+            {teacherApplicationError && (teacherApplication?.status === "pending" || teacherApplication?.status === "approved") && <p className="form-error" role="alert">{teacherApplicationError}</p>}
+            {teacherApplicationSuccess && <p className="form-success" role="status">{teacherApplicationSuccess}</p>}
+            <p className="application-disclaimer">Teacher approval is handled separately. Submitting this form does not automatically grant teacher access or enable course sales.</p>
+          </section>
         </section>}
 
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
         {active === "Profile" && <section className="page-section profile-section">
-          <div className="profile-card">
-            <div className="profile-avatar">{(authUser.user_metadata.full_name || signedInEmail || "S").toString().slice(0,1).toUpperCase()}</div>
-            <div>
-              <span className="eyebrow">YOUR SKILLUP PROFILE</span>
-              <h1>{String(authUser.user_metadata.full_name || authUser.user_metadata.name || "Welcome to SKILLUP")}</h1>
-              <p>{signedInEmail || "Your SKILLUP account"}</p>
-            </div>
-          </div>
+          <span className="eyebrow">YOUR SKILLUP PROFILE</span>
+          <h1 className="page-title">Your learning <em>identity.</em></h1>
+
+          {profileLoading ? <p className="notice">Loading your profile…</p> : (
+            <>
+              <div className="profile-card profile-card-editable">
+                <div className="profile-avatar profile-avatar-large">
+                  {profileAvatarUrl
+                    ? <img src={profileAvatarUrl} alt="Your profile" />
+                    : <span>{(profileName || signedInEmail || "S").slice(0,1).toUpperCase()}</span>}
+                </div>
+                <div>
+                  <span className="eyebrow">YOUR ACCOUNT</span>
+                  <h2>{profileName || "SKILLUP Member"}</h2>
+                  <p>{signedInEmail || "Your SKILLUP account"}</p>
+                  {profileCountry && <small>{profileCountry}</small>}
+                </div>
+              </div>
+
+              <form className="profile-edit-form" onSubmit={handleSaveProfile}>
+                <div className="profile-form-heading">
+                  <div>
+                    <h2>Edit profile</h2>
+                    <p>Update the details learners see when they visit your profile.</p>
+                  </div>
+                  <span className="profile-private-label">Private account details</span>
+                </div>
+                <label htmlFor="profile-photo">Profile photo
+                  <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} disabled={profileSaving}/>
+                  <small>JPG, PNG or WebP. Maximum 5 MB.</small>
+                </label>
+                {selectedAvatar && <p className="selected-video-name">New photo: {selectedAvatar.name}</p>}
+                <label htmlFor="profile-name">Full name
+                  <input id="profile-name" value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={80} required disabled={profileSaving}/>
+                </label>
+                <label htmlFor="profile-bio">About you
+                  <textarea id="profile-bio" value={profileBio} onChange={event => setProfileBio(event.target.value)} maxLength={500} rows={4} placeholder="Tell learners about your interests and skills…" disabled={profileSaving}/>
+                  <small>{profileBio.length}/500 characters</small>
+                </label>
+                <label htmlFor="profile-country">Country
+                  <input id="profile-country" value={profileCountry} onChange={event => setProfileCountry(event.target.value)} maxLength={100} placeholder="For example: Senegal" disabled={profileSaving}/>
+                </label>
+                {profileError && <p className="form-error" role="alert">{profileError}</p>}
+                {profileSuccess && <p className="form-success" role="status">{profileSuccess}</p>}
+                <button className="button gold-button" type="submit" disabled={profileSaving || profileName.trim().length < 2}>
+                  {profileSaving ? "Saving profile…" : "Save profile"}
+                </button>
+              </form>
+            </>
+          )}
+
           <div className="profile-stats">
             <div><b>{myVideos.length}</b><span>Videos</span></div>
             <div><b>{following.length}</b><span>Following</span></div>
             <div><b>{liked.length}</b><span>Likes</span></div>
           </div>
           <button className="small-button profile-upload-button" onClick={() => setActive("Create")}><Plus size={16}/> Upload a video</button>
-          <h2 className="my-videos-heading">Saved videos</h2>
+
+          <div className="profile-section-heading">
+            <h2>Teacher application</h2>
+            <button className="text-link" onClick={() => setActive("Create")}>Open application <ChevronRight size={16}/></button>
+          </div>
+          {teacherApplicationLoading ? <p className="notice">Checking teacher application…</p> : teacherApplication ? (
+            <div className={`application-status ${teacherApplication.status}`}>
+              <b>{teacherApplication.status === "pending" ? "Pending review" : teacherApplication.status === "approved" ? "Approved" : "Needs changes"}</b>
+              <span>{teacherApplication.review_note || (teacherApplication.status === "pending" ? "Your application has been received and is awaiting review." : teacherApplication.status === "approved" ? "Your teacher application has been approved." : "You can submit a new application from Create.")}</span>
+              <small>Last submitted {new Date(teacherApplication.created_at).toLocaleDateString()}</small>
+            </div>
+          ) : (
+            <div className="profile-application-empty">
+              <p>You have not submitted a teacher application yet.</p>
+              <button className="small-button" onClick={() => setActive("Create")}>Apply to teach</button>
+            </div>
+          )}
+
+          <div className="profile-section-heading">
+            <h2>Saved videos</h2>
+            <span>{savedVideos.length} saved</span>
+          </div>
           {savedVideos.length === 0 ? <p className="notice">Videos you save from the feed will appear here.</p> : (
             <div className="my-video-list">
               {savedVideos.map(video => (
@@ -998,7 +1387,11 @@ export default function App() {
               ))}
             </div>
           )}
-          <h2 className="my-videos-heading">My videos</h2>
+
+          <div className="profile-section-heading">
+            <h2>My videos</h2>
+            <span>{myVideos.length} published</span>
+          </div>
           {myVideos.length === 0 ? <p className="notice">Your uploaded videos will appear here.</p> : (
             <div className="my-video-list">
               {myVideos.map(video => (
@@ -1010,14 +1403,9 @@ export default function App() {
               ))}
             </div>
           )}
-          <div className="profile-links">
-            <div><UserRound/> Account settings <ChevronRight/></div>
-            <div><Wallet/> Teacher earnings <ChevronRight/></div>
-            <div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div>
-            <div><Settings/> Preferences <ChevronRight/></div>
-          </div>
-          <button className="small-button" onClick={handleSignOut}>Sign out</button>
-          <p className="notice">Your account is authenticated with Supabase. Your uploads are stored in your own account folder.</p>
+
+          <button className="small-button profile-signout" onClick={handleSignOut}>Sign out</button>
+          <p className="notice">Your profile details and applications are private to your account. Your videos remain in the SKILLUP community feed.</p>
         </section>}
       </main>
 
