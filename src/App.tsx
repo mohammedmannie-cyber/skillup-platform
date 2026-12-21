@@ -10,7 +10,7 @@ import {
 } from "./lib/video-upload";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
-  Heart, House, Menu, MessageCircle, Play, Plus, Search, Settings, Share2,
+  Heart, House, Menu, MessageCircle, Plus, Search, Settings, Share2,
   UserRound, Video, Wallet, X
 } from "lucide-react";
 
@@ -154,11 +154,12 @@ export default function App() {
       return;
     }
 
+    const client = supabase;
     let active = true;
     const loadVideos = async () => {
       setVideosLoading(true);
       setVideoLoadError("");
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from("videos")
         .select("id,user_id,creator_name,title,description,category,storage_path,mime_type,file_size_bytes,duration_seconds,created_at")
         .eq("status", "published")
@@ -172,7 +173,7 @@ export default function App() {
       } else {
         const rows = (data ?? []) as VideoRow[];
         const items: VideoItem[] = rows.map((row) => {
-          const { data: urlData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
+          const { data: urlData } = client.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
           return { ...row, videoUrl: urlData.publicUrl, likes: 0 };
         });
         setVideos(items);
