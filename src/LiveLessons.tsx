@@ -85,13 +85,12 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
     () => new Map(sessions.map(session => [session.id, session])),
     [sessions]
   );
-  const openSessions = useMemo(
+  const visibleSessions = useMemo(
     () => sessions.filter(session =>
       session.status === "scheduled" &&
-      session.teacher_id !== user.id &&
       new Date(session.scheduled_start).getTime() > Date.now()
     ),
-    [sessions, user.id]
+    [sessions]
   );
   const myBookings = useMemo(
     () => bookings.filter(booking =>
@@ -421,11 +420,11 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
         <button className="live-refresh" onClick={() => void refresh()} disabled={loading}><RefreshCw size={16}/> Refresh</button>
       </div>
 
-      {loading ? <p className="live-muted">Loading live lesson times…</p> : openSessions.length === 0 ? (
+      {loading ? <p className="live-muted">Loading live lesson times…</p> : visibleSessions.length === 0 ? (
         <div className="live-empty"><CalendarDays/><h3>No open lesson times yet</h3><p>Approved teachers will appear here when they publish their availability.</p></div>
       ) : (
         <div className="live-session-grid">
-          {openSessions.map(session => (
+          {visibleSessions.map(session => (
             <article className="live-session-card" key={session.id}>
               <div className="live-card-top"><span className="live-type">ONE-TO-ONE</span><span className={session.price_cents === 0 ? "live-price free" : "live-price"}>{session.price_cents === 0 ? "Free" : formatMoney(session.price_cents, session.currency)}</span></div>
               <h3>{session.title}</h3>
