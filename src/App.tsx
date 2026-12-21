@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
+import EducationCenter from "./EducationCenter";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
   VIDEO_BUCKET,
@@ -9,12 +10,12 @@ import {
   uploadVideoFile,
 } from "./lib/video-upload";
 import {
-  Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
+  BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Plus, Search, Share2,
-  UserRound, Video, Wallet, X, Play, Volume2, VolumeX, Trash2
+  UserRound, Video, Wallet, X, Play, Volume2, VolumeX, Trash2, ShieldCheck
 } from "lucide-react";
 
-type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
+type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile" | "Admin";
 type VideoRow = {
   id: string;
   user_id: string;
@@ -59,18 +60,12 @@ type TeacherApplication = {
 type VideoItem = VideoRow & { videoUrl: string };
 
 const TAB_ROUTES: Record<Tab, string> = {
-  Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile",
+  Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile", Admin: "/admin",
 };
 const ROUTE_TABS: Record<string, Tab> = {
-  "/home": "Home", "/explore": "Explore", "/create": "Create", "/learn": "Learn", "/profile": "Profile",
+  "/home": "Home", "/explore": "Explore", "/create": "Create", "/learn": "Learn", "/profile": "Profile", "/admin": "Admin",
 };
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
-
-const courses = [
-  { title: "Design a professional logo", teacher: "Aminata Creative", category: "Design", price: "$10", duration: "42 min" },
-  { title: "Start a small business online", teacher: "Samuel Conteh", category: "Business", price: "$15", duration: "1h 10m" },
-  { title: "Speak English with confidence", teacher: "Mariama J.", category: "Languages", price: "$8", duration: "55 min" }
-];
 
 export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
@@ -86,7 +81,6 @@ export default function App() {
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
   const [active, setActiveState] = useState<Tab>(() => ROUTE_TABS[window.location.pathname] ?? "Home");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [liked, setLiked] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
@@ -125,7 +119,6 @@ export default function App() {
   const [teacherExperience, setTeacherExperience] = useState("");
   const [teacherMotivation, setTeacherMotivation] = useState("");
   const [teacherPortfolio, setTeacherPortfolio] = useState("");
-  const [courseCategory, setCourseCategory] = useState("All");
   const [teacherApplicationError, setTeacherApplicationError] = useState("");
   const [teacherApplicationSuccess, setTeacherApplicationSuccess] = useState("");
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -149,6 +142,8 @@ export default function App() {
     setActiveState(tab);
     navigate(TAB_ROUTES[tab]);
   };
+  const isAdmin = authUser?.app_metadata?.role === "admin";
+  const isApprovedTeacher = teacherApplication?.status === "approved";
 
   useEffect(() => {
     if (!supabase) {
@@ -1231,46 +1226,7 @@ export default function App() {
           </div>
         </section>}
 
-        {active === "Explore" && <section className="page-section explore-page">
-          <div className="explore-title-row">
-            <div><span className="eyebrow">FIND YOUR NEXT SKILL</span><h1 className="page-title">Explore Courses</h1></div>
-            <div className="explore-search-icon"><Search size={22}/></div>
-          </div>
-          <div className="search-box"><Search size={19}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search courses, skills or teachers…"/></div>
-          <div className="chips explore-chips" role="group" aria-label="Filter courses by category">
-            {["All", "Technology", "Business", "Construction", "Design", "Languages", "Marketing"].map(category => (
-              <button type="button" key={category} className={courseCategory === category ? "chip-active" : ""} onClick={() => setCourseCategory(category)}>{category}</button>
-            ))}
-          </div>
-          <div className="explore-hero">
-            <div>
-              <span className="eyebrow">LEARN. SHARE. GROW.</span>
-              <h2>Learn new skills.<br/>Build your future.</h2>
-              <p>Practical knowledge from people who know their craft.</p>
-              <button type="button" className="button gold-button" onClick={() => { setCourseCategory("All"); document.getElementById("popular-courses")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>Explore now <ChevronRight size={18}/></button>
-            </div>
-            <div className="explore-hero-art" aria-hidden="true"><GraduationCap size={88}/><BookOpen size={34}/></div>
-          </div>
-          <div className="explore-section-heading" id="popular-courses"><h2>Popular courses</h2><span>Course previews</span></div>
-          <div className="course-grid explore-course-grid">
-            {courses.filter(course =>
-              (courseCategory === "All" || course.category.toLowerCase() === courseCategory.toLowerCase()) &&
-              (course.title + course.category + course.teacher).toLowerCase().includes(query.toLowerCase())
-            ).map(course => (
-              <article className="course-card" key={course.title}>
-                <div className="course-art lavender"><span>{course.category}</span><BookOpen size={48}/><small>{course.duration}</small></div>
-                <div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p>
-                  <div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Course details and secure checkout are not connected yet. This is a course preview.")}>View course</button></div>
-                </div>
-              </article>
-            ))}
-            {courses.filter(course =>
-              (courseCategory === "All" || course.category.toLowerCase() === courseCategory.toLowerCase()) &&
-              (course.title + course.category + course.teacher).toLowerCase().includes(query.toLowerCase())
-            ).length === 0 && <p className="notice explore-no-results">No preview courses match this filter yet. New published courses will appear here.</p>}
-          </div>
-          <p className="explore-demo-note">These are preview listings while the live course catalogue is being connected.</p>
-        </section>}
+        {active === "Explore" && <EducationCenter mode="catalogue" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>}
 
         {active === "Create" && <section className="page-section create-panel">
           <span className="eyebrow">SHARE WHAT YOU KNOW</span>
@@ -1372,52 +1328,24 @@ export default function App() {
             {teacherApplicationSuccess && <p className="form-success" role="status">{teacherApplicationSuccess}</p>}
             <p className="application-disclaimer">Teacher approval is handled separately. Submitting this form does not automatically grant teacher access or enable course sales.</p>
           </section>
+          <EducationCenter mode="studio" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>
         </section>}
 
-        {active === "Learn" && <section className="page-section learn-page">
-          <span className="eyebrow">YOUR LEARNING JOURNEY</span>
-          <h1 className="page-title">Keep moving <em>forward.</em></h1>
-          <div className="learning-summary">
-            <div><BookOpen/><strong>—</strong><span>Courses enrolled</span></div>
-            <div><Award/><strong>—</strong><span>Certificates earned</span></div>
-          </div>
-          <div className="learn-empty-panel">
-            <div className="learn-empty-icon"><GraduationCap size={38}/></div>
-            <h2>Your learning centre</h2>
-            <p>Your enrolled lessons, progress and certificates will appear here when course enrolment is connected.</p>
-            <button type="button" className="button gold-button" onClick={() => setActive("Explore")}>Browse courses</button>
-          </div>
-          <h2 className="learn-preview-heading">Course previews</h2>
-          <div className="course-grid">
-            {courses.map(course => <article className="course-card" key={course.title}>
-              <div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div>
-              <div className="course-info">
-                <h3>{course.title}</h3><p>By {course.teacher}</p>
-                <div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet. These are preview courses.")}>Details</button></div>
-              </div>
-            </article>)}
-          </div>
-          <p className="explore-demo-note">These are examples, not published paid courses.</p>
-        </section>}
+        {active === "Learn" && <EducationCenter mode="learning" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>}
 
         {active === "Profile" && <section className="page-section profile-section">
           <div className="profile-page-heading">
             <div><span className="eyebrow">YOUR SKILLUP ACCOUNT</span><h1>Profile</h1></div>
+            {isAdmin && <button type="button" className="profile-admin-trigger" onClick={() => setActive("Admin")}><ShieldCheck size={20}/> Admin dashboard</button>}
             <button type="button" className="profile-wallet-trigger" aria-expanded={walletOpen} aria-controls="profile-wallet-panel" onClick={() => setWalletOpen(open => !open)}>
               <Wallet size={22}/><span>Wallet</span>
             </button>
           </div>
           {walletOpen && (
-            <section className="profile-wallet-panel" id="profile-wallet-panel" aria-label="SKILLUP Wallet">
-              <div className="profile-wallet-icon"><Wallet size={27}/></div>
-              <div className="profile-wallet-copy">
-                <span className="eyebrow">SKILLUP WALLET</span>
-                <h2>Teacher earnings and payouts</h2>
-                <p>Your wallet will show course earnings, available balance and withdrawal history after course payments and payout services are connected.</p>
-                <span className="wallet-not-active">Not activated yet</span>
-              </div>
+            <div className="profile-wallet-panel" id="profile-wallet-panel">
               <button type="button" className="profile-wallet-close" onClick={() => setWalletOpen(false)} aria-label="Close wallet panel"><X size={20}/></button>
-            </section>
+              <EducationCenter mode="wallet" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>
+            </div>
           )}
           {profileLoading ? <p className="notice">Loading your profile…</p> : (
             <>
@@ -1504,6 +1432,8 @@ export default function App() {
           )}
           <button className="small-button profile-signout" onClick={handleSignOut}>Sign out</button>
         </section>}
+
+        {active === "Admin" && <EducationCenter mode="admin" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>}
       </main>
 
       {commentVideo && (
