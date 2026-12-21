@@ -362,7 +362,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     const cents = Math.round(amount * 100);
     if (cents > spendableBalance) { setNotice("The amount is higher than your available wallet balance."); return; }
     setBusy(true);
-    const { data, error } = await client.rpc("request_course_withdrawal", {
+    const { error } = await client.rpc("request_course_withdrawal", {
       p_amount_cents: cents,
       p_currency: "USD",
       p_payout_method: withdrawMethod,
@@ -503,7 +503,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
         <label>Course description<textarea value={courseDescription} onChange={event => setCourseDescription(event.target.value)} maxLength={5000} rows={4} placeholder="Describe the outcomes, topics and who should take this course."/></label>
         <div className="edu-form-grid">
           <label>Category<select value={courseCategory} onChange={event => setCourseCategory(event.target.value)}>{["Business","Technology","Design","Languages","Construction","Marketing","Life skills","Other"].map(item => <option key={item}>{item}</option>)}</select></label>
-          <label>Level<select value={courseLevel} onChange={event => setCourseLevel(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+          <label>Level<select value={courseLevel} onChange={event => setCourseLevel(event.target.value as Course["level"])}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
           <label>Language<input value={courseLanguage} onChange={event => setCourseLanguage(event.target.value)} maxLength={40} required/></label>
           <label>Price (USD)<input type="number" min="0" max="100000" step="0.01" value={coursePrice} onChange={event => setCoursePrice(event.target.value)} required/><small>Set 0 for a free course.</small></label>
         </div>
@@ -591,9 +591,9 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
         <button className="edu-primary" type="submit" disabled={busy || spendableBalance <= 0}>Submit withdrawal request</button>
       </form>}
       <div className="edu-section-heading"><h3>Wallet activity</h3><button className="edu-refresh" onClick={() => void refreshData()}><RefreshCw size={16}/> Refresh</button></div>
-      {ledger.length === 0 ? <p className="edu-muted">Confirmed course sales and processed withdrawals will appear here. There are no simulated wallet credits.</p> : <div className="edu-ledger-list">{ledger.map(entry => <article key={entry.id}><span className={entry.amount_cents < 0 ? "debit" : "credit"}>{formatMoney(entry.amount_cents, entry.currency)}</span><div><b>{entry.description || entry.entry_type.replaceAll("_"," ")}</b><small>{formatDate(entry.created_at)}</small></div></article>)}</div>}
+      {ledger.length === 0 ? <p className="edu-muted">Confirmed course sales and processed withdrawals will appear here. There are no simulated wallet credits.</p> : <div className="edu-ledger-list">{ledger.map(entry => <article key={entry.id}><span className={entry.amount_cents < 0 ? "debit" : "credit"}>{formatMoney(entry.amount_cents, entry.currency)}</span><div><b>{entry.description || entry.entry_type.replace(/_/g," ")}</b><small>{formatDate(entry.created_at)}</small></div></article>)}</div>}
       <div className="edu-section-heading"><h3>Withdrawal requests</h3></div>
-      {withdrawals.length === 0 ? <p className="edu-muted">No withdrawal requests yet.</p> : <div className="edu-ledger-list">{withdrawals.map(row => <article key={row.id}><span className="debit">{formatMoney(row.amount_cents,row.currency)}</span><div><b>{row.status.replace("_"," ")}</b><small>{formatDate(row.created_at)} · {row.payout_method.replace("_"," ")}</small></div></article>)}</div>}
+      {withdrawals.length === 0 ? <p className="edu-muted">No withdrawal requests yet.</p> : <div className="edu-ledger-list">{withdrawals.map(row => <article key={row.id}><span className="debit">{formatMoney(row.amount_cents,row.currency)}</span><div><b>{row.status.replace(/_/g," ")}</b><small>{formatDate(row.created_at)} · {row.payout_method.replace(/_/g," ")}</small></div></article>)}</div>}
     </section>;
   }
 
@@ -606,7 +606,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
       <div><b>{withdrawals.filter(row => row.status === "pending").length}</b><span>Withdrawal requests</span></div>
     </div>
     <div className="edu-admin-heading"><h2>Teacher applications</h2><button className="edu-refresh" onClick={() => void refreshData()}><RefreshCw size={16}/> Refresh</button></div>
-    <AdminTeacherQueue client={client} busy={busy} setBusy={setBusy} setNotice={setNotice} notes={teacherNotes} setNotes={setTeacherNotes} onReview={reviewTeacher}/>
+    <AdminTeacherQueue client={client} setNotice={setNotice} notes={teacherNotes} setNotes={setTeacherNotes} onReview={reviewTeacher}/>
     <div className="edu-admin-heading"><h2>Course publishing review</h2></div>
     {courses.filter(row => row.status === "pending_review").length === 0 ? <p className="edu-muted">No courses are waiting for review.</p> : courses.filter(row => row.status === "pending_review").map(course => <article className="edu-admin-card" key={course.id}>
       <b>{course.title}</b><p>{course.description}</p><small>{course.category} · {formatMoney(course.price_cents,course.currency)} · Teacher {course.teacher_id.slice(0,8)}</small>
@@ -616,7 +616,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
     <div className="edu-admin-heading"><h2>Payment verification</h2></div>
     {orders.filter(row => row.status !== "paid" && row.status !== "failed" && row.status !== "refunded").length === 0 ? <p className="edu-muted">No course purchase requests await payment setup or verification.</p> : orders.filter(row => row.status !== "paid" && row.status !== "failed" && row.status !== "refunded").map(order => <article className="edu-admin-card" key={order.id}>
       <b>Course order {order.id.slice(0,8)}</b><p>{formatMoney(order.amount_cents,order.currency)} · Learner {order.learner_id.slice(0,8)}</p>
-      <span className="edu-status pending">{order.status.replaceAll("_"," ")}</span>
+      <span className="edu-status pending">{order.status.replace(/_/g," ")}</span>
       <label>Verified external payment reference<input value={paymentRefs[order.id] ?? ""} onChange={event => setPaymentRefs(current => ({...current,[order.id]:event.target.value}))} placeholder="Enter reference only after checking payment"/></label>
       <button className="edu-primary" disabled={busy || (paymentRefs[order.id] ?? "").trim().length < 4} onClick={() => void confirmOrderPayment(order)}>Confirm payment and unlock course</button>
       <p className="edu-footnote">This manual action must only be used after the payment is genuinely received and verified outside SKILLUP.</p>
@@ -634,10 +634,8 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
   </section>;
 }
 
-function AdminTeacherQueue({ client, busy, setBusy, setNotice, notes, setNotes, onReview }: {
+function AdminTeacherQueue({ client, setNotice, notes, setNotes, onReview }: {
   client: SupabaseClient;
-  busy: boolean;
-  setBusy: (value: boolean) => void;
   setNotice: (value: string) => void;
   notes: Record<string,string>;
   setNotes: (updater: (current: Record<string,string>) => Record<string,string>) => void;
