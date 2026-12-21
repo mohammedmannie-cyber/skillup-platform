@@ -187,3 +187,23 @@ create policy "audit log admin only" on public.admin_audit_log for select using 
 
 -- Intentionally no client policies for payment status, wallet ledger writes, course moderation,
 -- teacher approval, withdrawal approval, or admin audit inserts. Implement these in trusted Edge Functions.
+
+-- Private video bucket. Videos are served with short-lived signed URLs by the app.
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('skillup-videos','skillup-videos',false,209715200,
+  array['video/mp4','video/webm','video/quicktime'])
+on conflict (id) do nothing;
+
+create policy "authenticated users upload own video folder"
+on storage.objects for insert to authenticated
+with check (bucket_id='skillup-videos' and (storage.foldername(name))[1]=auth.uid()::text);
+
+create policy "users read own uploaded video files"
+on storage.objects for select to authenticated
+using (bucket_id='skillup-videos' and (storage.foldername(name))[1]=auth.uid()::text);
+
+create policy "users delete own uploaded video files"
+on storage.objects for delete to authenticated
+using (bucket_id='skillup-videos' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Publicly viewable published video records, but storage remains private.
