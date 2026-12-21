@@ -207,7 +207,7 @@ export default function App() {
   }, [authUser?.id]);
 
   useEffect(() => {
-    if (!authUser || !supabase || videos.length === 0) {
+    if (!authUser || !supabase) {
       setLiked([]);
       setSaved([]);
       setFollowing([]);
@@ -224,8 +224,12 @@ export default function App() {
 
     const loadSocialState = async () => {
       const [likesResult, commentsResult, savesResult, followsResult, followerCountsResult] = await Promise.all([
-        client.from("video_likes").select("video_id,user_id").in("video_id", videoIds),
-        client.from("video_comments").select("video_id").in("video_id", videoIds),
+        videoIds.length
+          ? client.from("video_likes").select("video_id,user_id").in("video_id", videoIds)
+          : Promise.resolve({ data: [], error: null }),
+        videoIds.length
+          ? client.from("video_comments").select("video_id").in("video_id", videoIds)
+          : Promise.resolve({ data: [], error: null }),
         client.from("video_saves").select("video_id").eq("user_id", authUser.id),
         client.from("user_follows").select("followed_id").eq("follower_id", authUser.id),
         creatorIds.length
@@ -600,7 +604,7 @@ export default function App() {
       if (error) throw error;
       const row = data as VideoRow;
       const { data: urlData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
-      setVideos((current) => [{ ...row, videoUrl: urlData.publicUrl, likes: 0 }, ...current]);
+      setVideos((current) => [{ ...row, videoUrl: urlData.publicUrl }, ...current]);
       setVideoTitle("");
       setVideoDescription("");
       setVideoCategory("Other");
