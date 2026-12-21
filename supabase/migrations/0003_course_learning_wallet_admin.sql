@@ -48,6 +48,7 @@ create table if not exists public.course_lessons (
       and video_url ~* '^https://'
     )
   ),
+  is_preview boolean not null default false,
   position integer not null check (position > 0),
   duration_minutes integer not null default 0 check (duration_minutes between 0 and 600),
   created_at timestamptz not null default now(),
@@ -217,7 +218,7 @@ create policy "Course lessons readable by eligible users"
     or teacher_id = (select auth.uid())
     or exists (
       select 1 from public.courses c
-      where c.id = course_id and c.status = 'published'
+      where c.id = course_id and c.status = 'published' and public.course_lessons.is_preview = true
     )
     or exists (
       select 1 from public.enrollments e
@@ -248,7 +249,14 @@ create policy "Teachers edit lessons on unpublished courses"
         and c.status in ('draft','pending_review','rejected')
     )
   )
-  with check (teacher_id = (select auth.uid()));
+  with check (
+    teacher_id = (select auth.uid())
+    and exists (
+      select 1 from public.courses c
+      where c.id = course_id and c.teacher_id = (select auth.uid())
+        and c.status in ('draft','pending_review','rejected')
+    )
+  );
 
 drop policy if exists "Teachers delete lessons on unpublished courses" on public.course_lessons;
 create policy "Teachers delete lessons on unpublished courses"
@@ -597,3 +605,12 @@ create policy "Admins read all teacher applications"
   using (public.is_skillup_admin());
 
 -- Ensure admins can see and review the queues without exposing them to ordinary members.
+
+
+-- Grant the founder profile an administrator role in trusted app metadata.
+-- This role is not stored in user-editable profile metadata.
+update auth.users u
+set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || jsonb_build_object('role','admin')
+from public.profiles p
+where p.id = u.id
+  and p.full_name = 'Mohammed Mannie';
