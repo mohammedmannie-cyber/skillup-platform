@@ -72,3 +72,13 @@ The publishable key is intended for browser use. Never put a Supabase secret or 
 The database migration creates `public.profiles`, links each profile to `auth.users`, creates profiles on signup, and enables row-level security so signed-in users can read and update only their own profile. Database policies—not the UI route guard—are the final authority for data access.
 
 In the Supabase Dashboard, ensure Email provider is enabled. Set the Site URL to `https://skillup-platform-roan.vercel.app` and add both `https://skillup-platform-roan.vercel.app/**` and `https://skillup-platform-git-feat-supabase-1f7037-mohammedmannie-cyber.vercel.app/**` to the Redirect URLs allow-list. Signup redirects to the origin the visitor is currently using. Also enable leaked-password protection under Auth password security.
+
+
+## Real video uploads and playback
+
+- User videos upload to the `skillup-videos` Supabase Storage bucket using TUS resumable uploads (6 MB chunks with retry/resume support).
+- Supported uploads: MP4, WebM and MOV; maximum file size is 200 MB. MP4 with H.264 video and AAC audio is recommended for broad browser and mobile playback compatibility.
+- Uploaded media is stored in a per-user UUID folder. Storage policies prevent users from uploading, replacing or deleting files in another user's folder.
+- Video metadata is stored in `public.videos` with row-level security. Only signed-in users can read the published feed; each user can manage only their own video rows.
+- The bucket is public because these are community-feed posts. Anyone with a video URL can watch a published video; the bucket does not grant public file listing.
+- The feed plays the original media with native browser controls and audio enabled. Autoplay is not forced.
