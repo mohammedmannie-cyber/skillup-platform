@@ -120,7 +120,7 @@ export default function App() {
         <button type="button" className="auth-back" onClick={() => { setAuthMode(null); setAuthError(""); }}>← Back</button>
         <div className="welcome-book">📖<span>★</span></div>
         <h1>{authMode === "signup" ? "Create your account" : "Welcome back"}</h1>
-        <p>{authMode === "signup" ? "Join SKILLUP and start learning and sharing." : "Log in to continue your learning journey."}</p>
+        <p className="auth-intro">{authMode === "signup" ? "Join SKILLUP and start learning and sharing." : "Log in to continue your learning journey."}</p>
         <form className="auth-form" onSubmit={submitAuth}>
           {authMode === "signup" && (
             <label>
@@ -137,7 +137,7 @@ export default function App() {
             <input type="password" autoComplete={authMode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters" />
           </label>
           {authError && <p className="auth-error" role="alert">{authError}</p>}
-          <button type="submit" disabled={authBusy || !isSupabaseConfigured}>
+          <button className="auth-submit" type="submit" disabled={authBusy || !isSupabaseConfigured}>
             {authBusy ? "Please wait..." : authMode === "signup" ? "Create account" : "Log in"}
           </button>
           {!isSupabaseConfigured && <p className="auth-error">Supabase is not configured. Check the Vercel environment variables.</p>}
@@ -202,7 +202,7 @@ export default function App() {
 
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
-        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>Welcome to SKILLUP</h1><p>{signedInEmail || "Your profile, teaching journey and learning progress."}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><button className="button outline-button" onClick={async () => { const { error } = await supabase?.auth.signOut() ?? { error: new Error("Supabase is not configured.") }; if (error) { showNotice(error.message); return; } setSignedInEmail(""); setStarted(false); setAuthMode(null); setActive("Home"); }}>Log out</button></section>}
+        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>Welcome to SKILLUP</h1><p>{signedInEmail || "Your profile, teaching journey and learning progress."}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><button className="button outline-button" onClick={async () => { if (!supabase) { showNotice("Supabase is not configured."); return; } const { error } = await supabase.auth.signOut(); if (error) { showNotice(error.message); return; } setSignedInEmail(""); setStarted(false); setAuthMode(null); setActive("Home"); }}>Log out</button></section>}
       </main>
       {notice && <div className="toast-message" role="status">{notice}</div>}
       <footer><div className="footer-brand"><span className="brand-mark">S</span><b>SKILL<span className="gold">UP</span></b></div><span>Learn. Share. Grow.</span><span>© 2026 SKILLUP</span></footer>
