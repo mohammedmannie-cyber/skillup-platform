@@ -45,7 +45,6 @@ export default function App() {
   void setDisplayName;
   void authBusy;
   void authError;
-  void submitAuth;
 
   useEffect(() => {
     if (!supabase) return;
@@ -95,6 +94,8 @@ export default function App() {
       setAuthBusy(false);
     }
   };
+
+  void submitAuth;
 
   const nav = [
     { label: "Home" as Tab, icon: House },
