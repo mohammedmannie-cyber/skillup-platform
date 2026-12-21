@@ -46,3 +46,29 @@ npm run preview
 7. Add admin review, safety, reporting, and production monitoring.
 
 Never commit API keys, Agora certificates, payment secrets, or user data to this repository.
+
+
+## Supabase authentication
+
+The app uses Supabase Auth for email/password sign-up and sign-in. The app sections are protected at these client-side paths:
+
+- `/home`
+- `/explore`
+- `/create`
+- `/learn`
+- `/profile`
+
+Unauthenticated visitors are redirected to `/login`. The root path `/` remains the public welcome screen; `/login` and `/signup` are public authentication screens.
+
+Configure these Vite variables in Vercel (Production, Preview, and Development):
+
+```env
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+```
+
+The publishable key is intended for browser use. Never put a Supabase secret or `service_role` key in frontend code or Vercel browser-exposed variables.
+
+The database migration creates `public.profiles`, links each profile to `auth.users`, creates profiles on signup, and enables row-level security so signed-in users can read and update only their own profile. Database policies—not the UI route guard—are the final authority for data access.
+
+In the Supabase Dashboard, ensure Email provider is enabled, set the Site URL to the app's production URL, add the production and preview app URLs to the Redirect URLs allow-list, and enable leaked-password protection under Auth password security.
