@@ -85,6 +85,7 @@ export default function App() {
   const feedScrollRef = useRef<HTMLDivElement | null>(null);
   const commentsRef = useRef<VideoComment[]>([]);
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [likePending, setLikePending] = useState<string[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [followCounts, setFollowCounts] = useState<Record<string, number>>({});
   const [commentVideo, setCommentVideo] = useState<VideoItem | null>(null);
@@ -403,7 +404,46 @@ export default function App() {
     { label: "Learn" as Tab, icon: BookOpen },
     { label: "Profile" as Tab, icon: UserRound }
   ];
-  const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
+  const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 5000); };
+
+  // Verify the server-side Supabase identity before writing social actions.
+  // This prevents stale client UI state from silently blocking likes or comments.
+  const getVerifiedActionUser = async (): Promise<User | null> => {
+    if (!supabase) {
+      showNotice("SKILLUP cannot connect to its account service. Please refresh the app.");
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error && data.user) {
+        if (authUser?.id !== data.user.id) {
+          setAuthUser(data.user);
+          setSignedInEmail(data.user.email ?? "");
+        }
+        return data.user;
+      }
+
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      if (!refreshError && refreshed.session?.user) {
+        setAuthUser(refreshed.session.user);
+        setSignedInEmail(refreshed.session.user.email ?? "");
+        return refreshed.session.user;
+      }
+
+      const reason = refreshError?.message || error?.message || "No active login session.";
+      showNotice(`Your login session needs attention: ${reason}. Please sign in again.`);
+      setAuthUser(null);
+      setSignedInEmail("");
+      navigate("/login", true);
+      setAuthMode("login");
+      return null;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown authentication error";
+      showNotice(`Could not verify your login: ${message}`);
+      return null;
+    }
+  };
 
   const addCommentOnce = (comment: VideoComment) => {
     if (commentsRef.current.some((item) => item.id === comment.id)) return;
@@ -414,17 +454,36 @@ export default function App() {
   };
 
   const handleToggleLike = async (video: VideoItem) => {
-    if (!supabase || !authUser) return;
-    const isLiked = liked.includes(video.id);
-    const result = isLiked
-      ? await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", authUser.id)
-      : await supabase.from("video_likes").insert({ video_id: video.id, user_id: authUser.id });
-    if (result.error) {
-      showNotice("Could not update your like. Please try again.");
-      return;
+    if (!supabase || likePending.includes(video.id)) return;
+    setLikePending((current) => [...current, video.id]);
+    try {
+      const actor = await getVerifiedActionUser();
+      if (!actor) return;
+
+      const isLiked = liked.includes(video.id);
+      const result = isLiked
+        ? await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", actor.id)
+        : await supabase.from("video_likes").upsert(
+            { video_id: video.id, user_id: actor.id },
+            { onConflict: "video_id,user_id", ignoreDuplicates: true },
+          );
+
+      if (result.error) throw result.error;
+
+      setLiked((current) => isLiked
+        ? current.filter((id) => id !== video.id)
+        : current.includes(video.id) ? current : [...current, video.id]);
+      setLikeCounts((current) => ({
+        ...current,
+        [video.id]: Math.max(0, (current[video.id] ?? 0) + (isLiked ? -1 : 1)),
+      }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown database error";
+      console.error("SKILLUP like action failed", error);
+      showNotice(`Your like could not be saved: ${message}`);
+    } finally {
+      setLikePending((current) => current.filter((id) => id !== video.id));
     }
-    setLiked((current) => isLiked ? current.filter((id) => id !== video.id) : [...current, video.id]);
-    setLikeCounts((current) => ({ ...current, [video.id]: Math.max(0, (current[video.id] ?? 0) + (isLiked ? -1 : 1)) }));
   };
 
   const handleToggleSave = async (video: VideoItem) => {
@@ -457,32 +516,47 @@ export default function App() {
 
   const handleSendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase || !authUser || !commentVideo) return;
+    if (!commentVideo) return;
+    if (!supabase) {
+      setCommentError("SKILLUP cannot connect to its account service. Please refresh the app.");
+      return;
+    }
     const body = commentDraft.trim();
     if (!body) return;
     if (body.length > 500) {
       setCommentError("Comments must be 500 characters or fewer.");
       return;
     }
+
     setCommentSending(true);
     setCommentError("");
-    const displayName = String(
-      authUser.user_metadata.full_name
-      || authUser.user_metadata.name
-      || signedInEmail.split("@")[0]
-      || "SKILLUP Member"
-    ).slice(0, 80);
     try {
+      const actor = await getVerifiedActionUser();
+      if (!actor) {
+        setCommentError("Your login session has expired. Please sign in again.");
+        return;
+      }
+
+      const displayName = String(
+        actor.user_metadata?.full_name
+        || actor.user_metadata?.name
+        || actor.email?.split("@")[0]
+        || "SKILLUP Member"
+      ).slice(0, 80);
+
       const { data, error } = await supabase
         .from("video_comments")
-        .insert({ video_id: commentVideo.id, user_id: authUser.id, display_name: displayName, body })
+        .insert({ video_id: commentVideo.id, user_id: actor.id, display_name: displayName, body })
         .select("id,video_id,user_id,display_name,body,created_at")
         .single();
+
       if (error) throw error;
       addCommentOnce(data as VideoComment);
       setCommentDraft("");
     } catch (error) {
-      setCommentError(error instanceof Error ? error.message : "Your comment could not be sent. Please try again.");
+      const message = error instanceof Error ? error.message : "Unknown database error";
+      console.error("SKILLUP comment action failed", error);
+      setCommentError(`Your comment could not be sent: ${message}`);
     } finally {
       setCommentSending(false);
     }
@@ -787,11 +861,23 @@ export default function App() {
                       {following.includes(video.user_id) ? <Check size={16}/> : <Plus size={16}/>}
                     </button>
                   )}
-                  <button className={liked.includes(video.id) ? "tiktok-action liked" : "tiktok-action"} aria-label="Like video" onClick={() => void handleToggleLike(video)}>
+                  <button
+                    type="button"
+                    className={liked.includes(video.id) ? "tiktok-action liked" : "tiktok-action"}
+                    aria-label="Like video"
+                    aria-pressed={liked.includes(video.id)}
+                    disabled={likePending.includes(video.id)}
+                    onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handleToggleLike(video); }}
+                  >
                     <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
                     <small>{(likeCounts[video.id] ?? 0).toLocaleString()}</small>
                   </button>
-                  <button className="tiktok-action" aria-label="Open comments" onClick={() => handleOpenComments(video)}>
+                  <button
+                    type="button"
+                    className="tiktok-action"
+                    aria-label="Open comments"
+                    onClick={(event) => { event.preventDefault(); event.stopPropagation(); handleOpenComments(video); }}
+                  >
                     <MessageCircle/>
                     <small>{(commentCounts[video.id] ?? 0).toLocaleString()}</small>
                   </button>
@@ -978,7 +1064,7 @@ export default function App() {
             </div>
             {commentError && <p className="comment-error" role="alert">{commentError}</p>}
             <form className="comment-composer" onSubmit={handleSendComment}>
-              <div className="comment-current-avatar">{String(authUser.user_metadata.full_name || signedInEmail || "S").slice(0,1).toUpperCase()}</div>
+              <div className="comment-current-avatar">{String(authUser?.user_metadata?.full_name || signedInEmail || "S").slice(0,1).toUpperCase()}</div>
               <textarea
                 value={commentDraft}
                 onChange={(event) => setCommentDraft(event.target.value)}
