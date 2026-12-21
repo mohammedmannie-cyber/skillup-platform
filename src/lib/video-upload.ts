@@ -2,7 +2,7 @@ import * as tus from "tus-js-client";
 import { supabase, supabaseApiKey, supabaseUrl } from "./supabase";
 
 export const VIDEO_BUCKET = "skillup-videos";
-export const MAX_VIDEO_SIZE_BYTES = 200 * 1024 * 1024;
+export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 
 const CONTENT_TYPES: Record<string, string> = {
   mp4: "video/mp4",
@@ -51,7 +51,7 @@ export async function uploadVideoFile(
     throw new Error("Supabase Storage is not configured.");
   }
   if (file.size <= 0 || file.size > MAX_VIDEO_SIZE_BYTES) {
-    throw new Error("Videos must be smaller than 200 MB.");
+    throw new Error("Videos must be 50 MB or smaller on the current Supabase Free plan.");
   }
 
   const contentType = getVideoContentType(file);
