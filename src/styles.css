@@ -680,3 +680,142 @@
   .profile-section-heading h2 { font-size:20px; }
   .profile-application-empty { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Larger, clearer mobile-first typography inspired by the Base44 SKILLUP screens */
+body { font-size: 16px; }
+.main-content { padding-left: 4%; padding-right: 4%; }
+.page-section { padding: 42px 0 72px; }
+.page-title { font-size: clamp(40px, 6vw, 54px); line-height: 1.08; letter-spacing: -.5px; margin: 12px 0 24px; }
+.eyebrow { font-size: 12px; letter-spacing: 1.5px; }
+.page-section h2 { font-size: 29px; line-height: 1.2; }
+.page-section p, .notice { font-size: 15px; line-height: 1.65; }
+.search-box { max-width: none; min-height: 58px; border-radius: 18px; padding: 14px 18px; }
+.search-box input { font-size: 17px; }
+.chips { gap: 10px; margin: 20px 0 30px; }
+.chips button { flex: 0 0 auto; border: 1px solid #e0e4ec; border-radius: 28px; background: #fff; color: #65718a; padding: 12px 20px; font-size: 16px; font-weight: 600; }
+.chips button.chip-active { background: #f7c63f; border-color: #f7c63f; color: #101b35; box-shadow: 0 3px 9px #101b3512; }
+.course-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.course-card { border-radius: 18px; box-shadow: 0 3px 10px #101b350d; }
+.course-art { height: 170px; }
+.course-info { padding: 18px; }
+.course-info h3 { font-size: 19px; line-height: 1.35; }
+.course-info p { font-size: 15px; margin-bottom: 18px; }
+.course-bottom strong { font-size: 21px; }
+.small-button { padding: 10px 14px; font-size: 13px; }
+.learning-summary { gap: 13px; margin: 28px 0 38px; }
+.learning-summary div { padding: 20px; }
+.learning-summary strong { font-size: 29px; }
+.learning-summary span { font-size: 14px; }
+.video-upload-form label, .teacher-application-form label, .profile-edit-form label { font-size: 16px; gap: 9px; }
+.video-upload-form input, .video-upload-form textarea, .video-upload-form select,
+.teacher-application-form input, .teacher-application-form textarea,
+.profile-edit-form input, .profile-edit-form textarea { min-height: 54px; padding: 13px 16px; border-radius: 14px; font-size: 17px; line-height: 1.45; }
+.video-upload-form textarea, .teacher-application-form textarea, .profile-edit-form textarea { min-height: 120px; }
+.teacher-application-panel { padding: 30px; border-radius: 22px; }
+.teacher-panel-heading h2 { font-size: 30px; }
+.teacher-panel-heading p { font-size: 16px; line-height: 1.65; }
+.teacher-application-form { gap: 20px; }
+.teacher-application-form .button, .profile-edit-actions .button { min-height: 54px; font-size: 17px; padding: 14px 24px; }
+.application-status { font-size: 15px; padding: 18px; }
+.application-status b { font-size: 17px; }
+.application-disclaimer { font-size: 13px; line-height: 1.55; }
+.profile-page-heading h1 { font: 700 44px 'DM Sans',sans-serif; color: var(--navy); margin: 0 0 22px; }
+.profile-card-editable { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; padding: 25px; border-radius: 22px; }
+.profile-avatar-large { width: 100px; height: 100px; flex: 0 0 100px; font-size: 32px; }
+.profile-card-editable h2 { font: 700 30px 'DM Sans',sans-serif; margin: 0 0 7px; }
+.profile-card-editable p { font-size: 17px; margin: 0; }
+.profile-card-editable small { font-size: 14px; }
+.profile-identity { flex: 1 1 190px; min-width: 0; }
+.profile-main-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 12px; }
+.profile-main-actions .button { min-height: 52px; padding: 13px 22px; border-radius: 28px; font-size: 16px; }
+.profile-outline-button { border: 1px solid #d9dee8; background: #fff; color: var(--navy); }
+.profile-stats-base44 { margin: 24px 0; padding: 22px 12px; border-radius: 20px; }
+.profile-stats-base44 b { font-size: 28px; }
+.profile-stats-base44 span { font-size: 15px; }
+.profile-bio-preview { font-size: 18px !important; line-height: 1.55 !important; color: #586680; margin: 22px 0 34px; }
+.profile-section-heading { margin: 32px 0 16px; }
+.profile-section-heading h2 { font-size: 27px; }
+.profile-section-heading>span { font-size: 14px; }
+.profile-section-heading .text-link { font-size: 15px; }
+.profile-empty-panel { min-height: 230px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; padding:30px; border:1px dashed #d5dce7; border-radius:22px; background:#fbfcfe; }
+.profile-empty-panel p { font-size:18px; margin:0; color:#64708a; }
+.profile-empty-panel .button { font-size:17px; }
+.profile-edit-form { padding:26px; border-radius:20px; gap:20px; }
+.profile-form-heading h2 { font-size:27px; }
+.profile-form-heading p { font-size:15px; }
+.profile-private-label { font-size:12px; }
+.profile-edit-form label small { font-size:13px; }
+.profile-edit-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px; }
+.profile-cancel-button { background:#fff; border:1px solid #dce1ea; color:var(--navy); }
+.profile-save-confirmation { font-size:15px; }
+.my-video-row { min-height:62px; gap:14px; padding:14px; }
+.my-video-row span { font-size:16px; }
+.my-video-row small { font-size:13px; }
+.explore-title-row { display:flex; align-items:center; justify-content:space-between; }
+.explore-title-row .page-title { margin-top:12px; }
+.explore-search-icon { width:56px; height:56px; display:grid; place-items:center; border-radius:50%; background:#f4f5f8; color:var(--navy); }
+.explore-hero { min-height:210px; display:flex; align-items:center; justify-content:space-between; gap:18px; overflow:hidden; padding:28px 32px; margin:24px 0 40px; border-radius:28px; background:linear-gradient(110deg,#0e1c3c,#192d55 68%,#263d65); color:#fff; }
+.explore-hero h2 { margin:10px 0 12px; font:700 clamp(25px,4vw,34px) 'DM Sans',sans-serif; color:#fff; }
+.explore-hero p { max-width:420px; color:#d6dfef; font-size:15px; }
+.explore-hero .eyebrow { color:#f4c447; }
+.explore-hero .button { min-height:50px; border-radius:28px; font-size:16px; }
+.explore-hero-art { width:150px; height:150px; flex:0 0 150px; border-radius:50%; display:grid; place-items:center; position:relative; color:#f4c447; background:radial-gradient(circle,#ffffff20,#ffffff04); }
+.explore-hero-art svg:last-child { position:absolute; right:0; bottom:6px; color:#fff; }
+.explore-section-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; scroll-margin-top:90px; margin:24px 0 18px; }
+.explore-section-heading h2 { margin:0; font-size:31px; }
+.explore-section-heading span,.explore-demo-note { color:var(--muted); font-size:13px; }
+.explore-course-grid .course-art { height:175px; }
+.explore-no-results { grid-column:1/-1; padding:30px; text-align:center; }
+@media(max-width:620px) {
+  body { font-size:16px; }
+  .main-content { padding-left:4%; padding-right:4%; }
+  .page-section { padding:34px 0 88px; }
+  .page-title { font-size:42px; margin:12px 0 22px; }
+  .page-section h2 { font-size:27px; }
+  .eyebrow { font-size:11px; }
+  .course-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+  .course-art,.explore-course-grid .course-art { height:150px; }
+  .course-info { padding:14px; }
+  .course-info h3 { font-size:17px; line-height:1.32; }
+  .course-info p { font-size:14px; }
+  .course-bottom { align-items:flex-start; flex-direction:column; }
+  .course-bottom strong { font-size:20px; }
+  .small-button { font-size:12px; padding:9px 11px; }
+  .chips { overflow-x:auto; flex-wrap:nowrap; padding-bottom:5px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chips button { font-size:15px; padding:11px 17px; }
+  .explore-hero { min-height:190px; padding:22px; border-radius:22px; }
+  .explore-hero-art { width:92px; height:92px; flex-basis:92px; }
+  .explore-hero-art svg:first-child { width:60px; height:60px; }
+  .explore-hero h2 { font-size:24px; }
+  .explore-hero p { font-size:13px; }
+  .explore-hero .button { font-size:14px; padding:11px 15px; }
+  .profile-page-heading h1 { font-size:40px; }
+  .profile-card-editable { padding:20px; gap:15px; }
+  .profile-avatar-large { width:82px; height:82px; flex-basis:82px; font-size:26px; }
+  .profile-card-editable h2 { font-size:25px; }
+  .profile-card-editable p { font-size:15px; }
+  .profile-main-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .profile-main-actions .button { min-height:50px; padding:11px 12px; font-size:14px; }
+  .profile-stats-base44 { padding:18px 6px; }
+  .profile-stats-base44 b { font-size:24px; }
+  .profile-stats-base44 span { font-size:13px; }
+  .profile-bio-preview { font-size:17px !important; }
+  .profile-section-heading h2 { font-size:23px; }
+  .teacher-application-panel { padding:20px; }
+  .teacher-panel-heading h2 { font-size:24px; }
+  .teacher-panel-heading p { font-size:15px; }
+  .teacher-application-form label, .profile-edit-form label { font-size:15px; }
+  .teacher-application-form input, .teacher-application-form textarea,
+  .profile-edit-form input, .profile-edit-form textarea { font-size:17px; }
+  .teacher-application-form .button { width:100%; justify-self:stretch; }
+  .profile-edit-form { padding:19px; }
+  .profile-edit-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .profile-edit-actions .button { width:100%; }
+  .profile-empty-panel { min-height:190px; }
+  .profile-empty-panel p { font-size:16px; }
+  .learning-summary div { padding:15px 12px; }
+  .learning-summary strong { font-size:24px; }
+  .learning-summary span { font-size:12px; }
+}
