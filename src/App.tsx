@@ -10,7 +10,7 @@ import {
 } from "./lib/video-upload";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
-  Heart, House, Menu, MessageCircle, Plus, Search, Settings, Share2,
+  Heart, House, Menu, MessageCircle, Plus, Search, Share2,
   UserRound, Video, Wallet, X, Play, Volume2, VolumeX, Trash2
 } from "lucide-react";
 
