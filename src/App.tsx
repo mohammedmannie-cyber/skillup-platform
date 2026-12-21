@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import EducationCenter from "./EducationCenter";
+import LiveLessons from "./LiveLessons";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
   VIDEO_BUCKET,
@@ -15,7 +16,7 @@ import {
   UserRound, Video, Wallet, X, Play, Volume2, VolumeX, Trash2, ShieldCheck
 } from "lucide-react";
 
-type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile" | "Admin";
+type Tab = "Home" | "Explore" | "Create" | "Learn" | "Live" | "Profile" | "Admin";
 type VideoRow = {
   id: string;
   user_id: string;
@@ -146,10 +147,10 @@ const FEATURED_SKILL_VIDEOS: VideoItem[] = [
 ];
 
 const TAB_ROUTES: Record<Tab, string> = {
-  Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile", Admin: "/admin",
+  Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Live: "/live", Profile: "/profile", Admin: "/admin",
 };
 const ROUTE_TABS: Record<string, Tab> = {
-  "/home": "Home", "/explore": "Explore", "/create": "Create", "/learn": "Learn", "/profile": "Profile", "/admin": "Admin",
+  "/home": "Home", "/explore": "Explore", "/create": "Create", "/learn": "Learn", "/live": "Live", "/profile": "Profile", "/admin": "Admin",
 };
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
@@ -622,6 +623,7 @@ export default function App() {
     { label: "Explore" as Tab, icon: Compass },
     { label: "Create" as Tab, icon: Plus },
     { label: "Learn" as Tab, icon: BookOpen },
+    { label: "Live" as Tab, icon: Video },
     { label: "Profile" as Tab, icon: UserRound }
   ];
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 5000); };
@@ -1468,6 +1470,8 @@ export default function App() {
         </section>}
 
         {active === "Learn" && <EducationCenter mode="learning" client={supabase} user={authUser!} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher} onNavigate={setActive}/>}
+
+        {active === "Live" && authUser && <LiveLessons client={supabase} user={authUser} isAdmin={isAdmin} isApprovedTeacher={isApprovedTeacher}/>}
 
         {active === "Profile" && <section className="page-section profile-section">
           <div className="profile-page-heading">
