@@ -424,6 +424,11 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
   );
 }
 
+type RemoteAgoraUser = {
+  videoTrack?: { play: (container?: HTMLElement | string) => void } | null;
+  audioTrack?: { play: () => void } | null;
+};
+
 type CallRoomProps = {
   client: SupabaseClient | null; booking: LessonBooking;
   sessionTitle: string; isTeacher: boolean; onClose: () => void;
@@ -459,7 +464,7 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
         const agoraSdk = await import("agora-rtc-sdk-ng");
         const AgoraRTC = agoraSdk.default;
         rtc = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-        rtc.on("user-published", async (remoteUser, mediaType) => {
+        rtc.on("user-published", async (remoteUser: RemoteAgoraUser, mediaType: "audio" | "video") => {
           try {
             await rtc?.subscribe(remoteUser, mediaType);
             if (mediaType === "video" && remoteUser.videoTrack && remoteVideoRef.current) {
@@ -474,11 +479,11 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
             setCallError("A participant's stream could not be opened. Check your connection and try again.");
           }
         });
-        rtc.on("user-unpublished", (_remoteUser, mediaType) => {
+        rtc.on("user-unpublished", (_remoteUser: RemoteAgoraUser, mediaType: "audio" | "video") => {
           if (mediaType === "video") setRemotePresent(false);
         });
         rtc.on("user-left", () => setRemotePresent(false));
-        rtc.on("connection-state-change", (currentState) => {
+        rtc.on("connection-state-change", (currentState: string) => {
           if (currentState === "CONNECTED") setCallStatus("Connected");
           if (currentState === "RECONNECTING") setCallStatus("Reconnecting…");
           if (currentState === "DISCONNECTED") setCallStatus("Disconnected");
