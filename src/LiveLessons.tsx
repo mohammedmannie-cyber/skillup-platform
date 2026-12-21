@@ -244,7 +244,7 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
 
   if (activeBooking) {
     const session = sessionsById.get(activeBooking.session_id);
-    return <LiveCallRoom client={client} user={user} booking={activeBooking}
+    return <LiveCallRoom client={client} booking={activeBooking}
       sessionTitle={session?.title ?? "Private lesson"}
       isTeacher={activeBooking.teacher_id === user.id}
       onClose={() => { setActiveBooking(null); void refresh(); }} />;
@@ -328,7 +328,7 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
             <h3>Your scheduled lessons</h3>
             {mySessions.length ? mySessions.map((session) => (
               <div className="live-list-row" key={session.id}>
-                <div><b>{session.title}</b><small>{formatDateTime(session.scheduled_start)} · {session.status.replaceAll("_", " ")}</small></div>
+                <div><b>{session.title}</b><small>{formatDateTime(session.scheduled_start)} · {session.status.replace(/_/g, " ")}</small></div>
                 <div className="live-row-actions">
                   {session.status === "scheduled" && <button type="button" className="live-quiet-button" onClick={() => void cancelSlot(session)} disabled={busy}>Cancel slot</button>}
                   <span>{session.price_cents === 0 ? "Free" : formatMoney(session.price_cents, session.currency)}</span>
@@ -353,8 +353,8 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
                 <h3>{session?.title ?? "Private lesson"}</h3>
                 <p>{session ? formatDateTime(session.scheduled_start) + " · " + session.duration_minutes + " minutes" : "Lesson details unavailable"}</p>
                 <div className="live-status-line">
-                  <span className={"live-status-pill " + booking.status}>{booking.status.replaceAll("_", " ")}</span>
-                  <span className={"live-status-pill " + booking.payment_status}>{booking.payment_status.replaceAll("_", " ")}</span>
+                  <span className={"live-status-pill " + booking.status}>{booking.status.replace(/_/g, " ")}</span>
+                  <span className={"live-status-pill " + booking.payment_status}>{booking.payment_status.replace(/_/g, " ")}</span>
                   <b>{booking.amount_cents === 0 ? "Free" : formatMoney(booking.amount_cents, booking.currency)}</b>
                 </div>
                 {booking.status === "awaiting_payment" && booking.payment_status === "pending" && !isTeacher && (
@@ -426,11 +426,11 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
 }
 
 type CallRoomProps = {
-  client: SupabaseClient | null; user: User; booking: LessonBooking;
+  client: SupabaseClient | null; booking: LessonBooking;
   sessionTitle: string; isTeacher: boolean; onClose: () => void;
 };
 
-function LiveCallRoom({ client, user, booking, sessionTitle, isTeacher, onClose }: CallRoomProps) {
+function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: CallRoomProps) {
   const localVideoRef = useRef<HTMLDivElement | null>(null);
   const remoteVideoRef = useRef<HTMLDivElement | null>(null);
   const localTracksRef = useRef<{ audio: any; video: any | null } | null>(null);
