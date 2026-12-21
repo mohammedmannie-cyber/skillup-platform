@@ -32,6 +32,7 @@ create table if not exists public.teacher_applications (
   user_id uuid not null references auth.users(id) on delete cascade,
   expertise text not null check (char_length(trim(expertise)) between 2 and 120),
   experience text not null default '' check (char_length(experience) <= 2000),
+  motivation text not null default '' check (char_length(motivation) <= 1500),
   portfolio_url text check (
     portfolio_url is null
     or (char_length(portfolio_url) <= 400 and portfolio_url ~* '^https?://')
