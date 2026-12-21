@@ -1,6 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import {
+  VIDEO_BUCKET,
+  MAX_VIDEO_SIZE_BYTES,
+  getVideoContentType,
+  getVideoDurationSeconds,
+  uploadVideoFile,
+} from "./lib/video-upload";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Play, Plus, Search, Settings, Share2,
@@ -8,7 +15,20 @@ import {
 } from "lucide-react";
 
 type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
-type VideoItem = { id: number; creator: string; skill: string; category: string; likes: number; tone: string };
+type VideoRow = {
+  id: string;
+  user_id: string;
+  creator_name: string;
+  title: string;
+  description: string;
+  category: string;
+  storage_path: string;
+  mime_type: string;
+  file_size_bytes: number;
+  duration_seconds: number | null;
+  created_at: string;
+};
+type VideoItem = VideoRow & { videoUrl: string; likes: number };
 
 const TAB_ROUTES: Record<Tab, string> = {
   Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile",
@@ -18,11 +38,6 @@ const ROUTE_TABS: Record<string, Tab> = {
 };
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
-const sampleVideos: VideoItem[] = [
-  { id: 1, creator: "Aminata Creative", skill: "Three simple design principles every beginner should know", category: "DESIGN", likes: 1200, tone: "design" },
-  { id: 2, creator: "Samuel Conteh", skill: "One business lesson I wish I knew earlier", category: "BUSINESS", likes: 856, tone: "business" },
-  { id: 3, creator: "Mariama J.", skill: "Practise English confidently every day", category: "LANGUAGES", likes: 642, tone: "language" }
-];
 const courses = [
   { title: "Design a professional logo", teacher: "Aminata Creative", category: "Design", price: "$10", duration: "42 min" },
   { title: "Start a small business online", teacher: "Samuel Conteh", category: "Business", price: "$15", duration: "1h 10m" },
@@ -44,11 +59,21 @@ export default function App() {
   const [active, setActiveState] = useState<Tab>(() => ROUTE_TABS[window.location.pathname] ?? "Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [liked, setLiked] = useState<number[]>([]);
-  const [saved, setSaved] = useState<number[]>([]);
+  const [liked, setLiked] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
+  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [videosLoading, setVideosLoading] = useState(true);
+  const [videoLoadError, setVideoLoadError] = useState("");
+  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
+  const [videoTitle, setVideoTitle] = useState("");
+  const [videoDescription, setVideoDescription] = useState("");
+  const [videoCategory, setVideoCategory] = useState("Other");
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [videoUploadError, setVideoUploadError] = useState("");
 
   const navigate = (path: string, replace = false) => {
     if (replace) window.history.replaceState({}, "", path);
@@ -122,6 +147,43 @@ export default function App() {
     }
   }, [authReady, authUser, currentPath]);
 
+  useEffect(() => {
+    if (!authUser || !supabase) {
+      setVideos([]);
+      setVideosLoading(false);
+      return;
+    }
+
+    let active = true;
+    const loadVideos = async () => {
+      setVideosLoading(true);
+      setVideoLoadError("");
+      const { data, error } = await supabase
+        .from("videos")
+        .select("id,user_id,creator_name,title,description,category,storage_path,mime_type,file_size_bytes,duration_seconds,created_at")
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (!active) return;
+      if (error) {
+        setVideoLoadError(error.message);
+        setVideos([]);
+      } else {
+        const rows = (data ?? []) as VideoRow[];
+        const items: VideoItem[] = rows.map((row) => {
+          const { data: urlData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
+          return { ...row, videoUrl: urlData.publicUrl, likes: 0 };
+        });
+        setVideos(items);
+      }
+      setVideosLoading(false);
+    };
+
+    void loadVideos();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAuthError("");
@@ -170,9 +232,107 @@ export default function App() {
     { label: "Learn" as Tab, icon: BookOpen },
     { label: "Profile" as Tab, icon: UserRound }
   ];
-  const toggleNumber = (items: number[], id: number, setter: (v: number[]) => void) =>
+  const toggleVideoId = (items: string[], id: string, setter: (v: string[]) => void) =>
     setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
+
+  const handleVideoFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null;
+    setSelectedVideo(file);
+    setVideoUploadError("");
+    if (!file) return;
+    if (file.size > MAX_VIDEO_SIZE_BYTES) {
+      setVideoUploadError("This video is larger than 200 MB. Please choose a smaller file.");
+      setSelectedVideo(null);
+      event.currentTarget.value = "";
+      return;
+    }
+    try {
+      getVideoContentType(file);
+    } catch (error) {
+      setVideoUploadError(error instanceof Error ? error.message : "Choose an MP4, WebM or MOV video.");
+      setSelectedVideo(null);
+      event.currentTarget.value = "";
+    }
+  };
+
+  const handleVideoUpload = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setVideoUploadError("");
+    if (!supabase || !authUser) {
+      setVideoUploadError("Please log in again before uploading.");
+      return;
+    }
+    if (!selectedVideo) {
+      setVideoUploadError("Choose a video file first.");
+      return;
+    }
+    if (!videoTitle.trim()) {
+      setVideoUploadError("Add a title for your video.");
+      return;
+    }
+
+    setVideoUploading(true);
+    setVideoUploadProgress(0);
+    let uploadedPath: string | null = null;
+
+    try {
+      const durationSeconds = await getVideoDurationSeconds(selectedVideo);
+      const uploadResult = await uploadVideoFile(
+        selectedVideo,
+        authUser.id,
+        setVideoUploadProgress,
+      );
+      uploadedPath = uploadResult.storagePath;
+
+      const creatorName = String(
+        authUser.user_metadata.full_name
+        || authUser.user_metadata.name
+        || signedInEmail.split("@")[0]
+        || "SKILLUP Member"
+      );
+      const { data, error } = await supabase
+        .from("videos")
+        .insert({
+          user_id: authUser.id,
+          creator_name: creatorName,
+          title: videoTitle.trim(),
+          description: videoDescription.trim(),
+          category: videoCategory,
+          storage_path: uploadResult.storagePath,
+          mime_type: uploadResult.contentType,
+          file_size_bytes: selectedVideo.size,
+          duration_seconds: durationSeconds,
+          status: "published",
+        })
+        .select("id,user_id,creator_name,title,description,category,storage_path,mime_type,file_size_bytes,duration_seconds,created_at")
+        .single();
+
+      if (error) throw error;
+      const row = data as VideoRow;
+      const { data: urlData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
+      setVideos((current) => [{ ...row, videoUrl: urlData.publicUrl, likes: 0 }, ...current]);
+      setVideoTitle("");
+      setVideoDescription("");
+      setVideoCategory("Other");
+      setSelectedVideo(null);
+      setVideoUploadProgress(100);
+      showNotice("Your video is published and now appears in the SKILLUP feed.");
+      setActive("Home");
+    } catch (error) {
+      if (uploadedPath && supabase) {
+        await supabase.storage.from(VIDEO_BUCKET).remove([uploadedPath]).catch(() => undefined);
+      }
+      setVideoUploadError(error instanceof Error ? error.message : "Video upload failed. Please try again.");
+    } finally {
+      setVideoUploading(false);
+    }
+  };
+
+  const myVideos = authUser ? videos.filter((video) => video.user_id === authUser.id) : [];
+  const visibleVideos = feedTab === "Following"
+    ? videos.filter((video) => following.includes(video.creator_name))
+    : videos;
 
   const handleSignOut = async () => {
     if (!supabase) return;
@@ -267,24 +427,68 @@ export default function App() {
 
       <main className="main-content">
         {active === "Home" && <section className="feed-page">
-          <div className="feed-tabs">{["For You", "Following", "Explore"].map(t => <button key={t} className={feedTab === t ? "feed-tab-active" : ""} onClick={() => t === "Explore" ? setActive("Explore") : setFeedTab(t)}>{t}</button>)}<button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button></div>
-          {sampleVideos.filter(v => feedTab !== "Following" || following.includes(v.creator)).map(video => (
+          <div className="feed-tabs">
+            {["For You", "Following", "Explore"].map(t => (
+              <button key={t} className={feedTab === t ? "feed-tab-active" : ""} onClick={() => t === "Explore" ? setActive("Explore") : setFeedTab(t)}>{t}</button>
+            ))}
+            <button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button>
+          </div>
+          {videosLoading && <p className="empty-state">Loading videos…</p>}
+          {videoLoadError && <p className="video-feedback" role="alert">Could not load videos: {videoLoadError}</p>}
+          {!videosLoading && !videoLoadError && videos.length === 0 && (
+            <div className="empty-state video-empty">
+              <Video size={34}/>
+              <h2>No videos yet</h2>
+              <p>Be the first to share a useful skill with the SKILLUP community.</p>
+              <button className="small-button" onClick={() => setActive("Create")}>Upload your first video</button>
+            </div>
+          )}
+          {visibleVideos.map(video => (
             <article className="feed-video" key={video.id}>
-              <div className={`feed-video-art tone-${video.tone}`}>
-                <span className="feed-skill">{video.category}</span>
-                <button className="feed-play" aria-label="Play sample video" onClick={() => showNotice("Sample preview only. Real video playback will be connected to video storage.")}><Play fill="currentColor" size={30}/></button>
-                <div className="feed-overlay"><b>{video.skill}</b><p>Learn practical skills from our community.</p><strong>@{video.creator.replace(/\s/g, "_")}</strong></div>
+              <div className="feed-video-art real-video-frame">
+                <video
+                  className="real-video-player"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={video.videoUrl}
+                  aria-label={video.title}
+                  onError={() => showNotice("This video could not be played. Try an MP4 video encoded with H.264 and AAC audio.")}
+                >
+                  Your browser does not support HTML video playback.
+                </video>
+                <span className="feed-skill">{video.category.toUpperCase()}</span>
+              </div>
+              <div className="feed-video-meta">
+                <strong>{video.title}</strong>
+                {video.description && <p>{video.description}</p>}
+                <span>By {video.creator_name}</span>
               </div>
               <div className="feed-actions">
-                <button aria-label="Like video" onClick={() => toggleNumber(liked, video.id, setLiked)}><Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/><small>{liked.includes(video.id) ? video.likes + 1 : video.likes.toLocaleString()}</small></button>
-                <button aria-label="Comment" onClick={() => showNotice("Comments will be enabled when accounts and the database are connected.")}><MessageCircle/><small>Comment</small></button>
-                <button aria-label="Share" onClick={() => showNotice("Video sharing will be connected in the next stage.")}><Share2/><small>Share</small></button>
-                <button aria-label="Save video" onClick={() => toggleNumber(saved, video.id, setSaved)}><Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/><small>Save</small></button>
+                <button aria-label="Like video" onClick={() => toggleVideoId(liked, video.id, setLiked)}>
+                  <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
+                  <small>{liked.includes(video.id) ? 1 : 0}</small>
+                </button>
+                <button aria-label="Comment" onClick={() => showNotice("Comments will be connected in the next social features update.")}><MessageCircle/><small>Comment</small></button>
+                <button aria-label="Share video" onClick={() => {
+                  if (navigator.share) void navigator.share({ title: video.title, url: video.videoUrl }).catch(() => undefined);
+                  else void navigator.clipboard?.writeText(video.videoUrl).then(() => showNotice("Video link copied."));
+                }}><Share2/><small>Share</small></button>
+                <button aria-label="Save video" onClick={() => toggleVideoId(saved, video.id, setSaved)}>
+                  <Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/>
+                  <small>{saved.includes(video.id) ? "Saved" : "Save"}</small>
+                </button>
               </div>
-              <div className="feed-follow"><b>{video.creator}</b><button onClick={() => setFollowing(old => old.includes(video.creator) ? old.filter(x => x !== video.creator) : [...old, video.creator])}>{following.includes(video.creator) ? <><Check size={14}/> Following</> : "＋ Follow"}</button></div>
+              <div className="feed-follow">
+                <b>{video.creator_name}</b>
+                <button onClick={() => setFollowing(old => old.includes(video.creator_name) ? old.filter(x => x !== video.creator_name) : [...old, video.creator_name])}>
+                  {following.includes(video.creator_name) ? <><Check size={14}/> Following</> : "＋ Follow"}
+                </button>
+                {video.user_id === authUser?.id && <small>Your video</small>}
+              </div>
             </article>
           ))}
-          {feedTab === "Following" && following.length === 0 && <p className="empty-state">Follow creators to see their videos here.</p>}
+          {feedTab === "Following" && visibleVideos.length === 0 && !videosLoading && <p className="empty-state">Follow creators to see their videos here.</p>}
         </section>}
 
         {active === "Explore" && <section className="page-section">
@@ -294,11 +498,98 @@ export default function App() {
           <h2>Popular courses</h2><div className="course-grid">{courses.filter(c => (c.title + c.category + c.teacher).toLowerCase().includes(query.toLowerCase())).map(course => <article className="course-card" key={course.title}><div className="course-art lavender"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Course details and checkout will be connected to the course backend.")}>View course</button></div></div></article>)}</div>
         </section>}
 
-        {active === "Create" && <section className="page-section create-panel"><span className="eyebrow">SHARE WHAT YOU KNOW</span><h1 className="page-title">Create. Teach. <em>Inspire.</em></h1><p className="lead">Everyone has something worth sharing. Start with a short educational video or apply to become a course teacher.</p><div className="create-grid"><article><div className="create-icon"><Video/></div><h2>Share a skill video</h2><p>Post a helpful short video. Free educational videos stay free to watch.</p><button className="button outline-button" onClick={() => showNotice("Video uploads need secure storage and account services before submission.")}><Plus size={17}/> Upload video</button></article><article><div className="create-icon"><GraduationCap/></div><h2>Apply to teach</h2><p>Build a teacher profile and submit your course ideas for review.</p><button className="button gold-button" onClick={() => showNotice("Teacher applications will be connected to the review system.")}>Apply as teacher <ChevronRight size={17}/></button></article></div></section>}
+        {active === "Create" && <section className="page-section create-panel">
+          <span className="eyebrow">SHARE WHAT YOU KNOW</span>
+          <h1 className="page-title">Create. Teach. <em>Inspire.</em></h1>
+          <p className="lead">Share a short educational video with the community, or apply to become a course teacher. Uploaded videos are published to the signed-in SKILLUP feed.</p>
+          <div className="video-upload-panel">
+            <div className="create-icon"><Video/></div>
+            <h2>Upload a skill video</h2>
+            <p>Choose an MP4, WebM or MOV file. Large videos upload in resumable chunks, with progress shown below. Maximum size: 200 MB. MP4 (H.264 video and AAC audio) is recommended.</p>
+            <form className="video-upload-form" onSubmit={handleVideoUpload}>
+              <label htmlFor="skill-video-file">Video file
+                <input
+                  id="skill-video-file"
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                  onChange={handleVideoFileChange}
+                  disabled={videoUploading}
+                  required
+                />
+              </label>
+              {selectedVideo && <p className="selected-video-name">Selected: {selectedVideo.name} · {(selectedVideo.size / (1024 * 1024)).toFixed(1)} MB</p>}
+              <label htmlFor="skill-video-title">Video title
+                <input id="skill-video-title" value={videoTitle} onChange={event => setVideoTitle(event.target.value)} maxLength={140} placeholder="What will people learn?" required disabled={videoUploading}/>
+              </label>
+              <label htmlFor="skill-video-description">Description (optional)
+                <textarea id="skill-video-description" value={videoDescription} onChange={event => setVideoDescription(event.target.value)} maxLength={500} rows={3} placeholder="Add a little context for learners…" disabled={videoUploading}/>
+              </label>
+              <label htmlFor="skill-video-category">Category
+                <select id="skill-video-category" value={videoCategory} onChange={event => setVideoCategory(event.target.value)} disabled={videoUploading}>
+                  {["Other", "Business", "Technology", "Design", "Languages", "Marketing", "Life skills"].map(category => <option key={category} value={category}>{category}</option>)}
+                </select>
+              </label>
+              {videoUploadError && <p className="video-feedback" role="alert">{videoUploadError}</p>}
+              {videoUploading && (
+                <div className="upload-progress-wrap" role="status" aria-live="polite">
+                  <div className="upload-progress-label"><span>Uploading video…</span><strong>{videoUploadProgress}%</strong></div>
+                  <progress max={100} value={videoUploadProgress}/>
+                  <small>Keep this page open until the upload is complete.</small>
+                </div>
+              )}
+              <button className="button gold-button upload-submit" type="submit" disabled={videoUploading || !selectedVideo || !videoTitle.trim()}>
+                <Plus size={17}/>{videoUploading ? "Uploading…" : "Upload and publish video"}
+              </button>
+            </form>
+          </div>
+          <div className="create-grid">
+            <article>
+              <div className="create-icon"><GraduationCap/></div>
+              <h2>Apply to teach</h2>
+              <p>Build a teacher profile and submit your course ideas for review.</p>
+              <button className="button gold-button" onClick={() => showNotice("Teacher applications will be connected to the review system.")}>Apply as teacher <ChevronRight size={17}/></button>
+            </article>
+          </div>
+        </section>}
 
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
-        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>{String(authUser.user_metadata.full_name || authUser.user_metadata.name || "Welcome to SKILLUP")}</h1><p>{signedInEmail || "Your SKILLUP account"}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><button className="small-button" onClick={handleSignOut}>Sign out</button><p className="notice">Your account is authenticated with Supabase. Protected SKILLUP pages require an active signed-in session.</p></section>}
+        {active === "Profile" && <section className="page-section profile-section">
+          <div className="profile-card">
+            <div className="profile-avatar">{(authUser.user_metadata.full_name || signedInEmail || "S").toString().slice(0,1).toUpperCase()}</div>
+            <div>
+              <span className="eyebrow">YOUR SKILLUP PROFILE</span>
+              <h1>{String(authUser.user_metadata.full_name || authUser.user_metadata.name || "Welcome to SKILLUP")}</h1>
+              <p>{signedInEmail || "Your SKILLUP account"}</p>
+            </div>
+          </div>
+          <div className="profile-stats">
+            <div><b>{myVideos.length}</b><span>Videos</span></div>
+            <div><b>{following.length}</b><span>Following</span></div>
+            <div><b>{liked.length}</b><span>Likes</span></div>
+          </div>
+          <button className="small-button profile-upload-button" onClick={() => setActive("Create")}><Plus size={16}/> Upload a video</button>
+          <h2 className="my-videos-heading">My videos</h2>
+          {myVideos.length === 0 ? <p className="notice">Your uploaded videos will appear here.</p> : (
+            <div className="my-video-list">
+              {myVideos.map(video => (
+                <div className="my-video-row" key={video.id}>
+                  <Video size={18}/>
+                  <span>{video.title}</span>
+                  <small>{new Date(video.created_at).toLocaleDateString()}</small>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="profile-links">
+            <div><UserRound/> Account settings <ChevronRight/></div>
+            <div><Wallet/> Teacher earnings <ChevronRight/></div>
+            <div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div>
+            <div><Settings/> Preferences <ChevronRight/></div>
+          </div>
+          <button className="small-button" onClick={handleSignOut}>Sign out</button>
+          <p className="notice">Your account is authenticated with Supabase. Your uploads are stored in your own account folder.</p>
+        </section>}
       </main>
       {notice && <div className="toast-message" role="status">{notice}</div>}
       <footer><div className="footer-brand"><span className="brand-mark">S</span><b>SKILL<span className="gold">UP</span></b></div><span>Learn. Share. Grow.</span><span>© 2026 SKILLUP</span></footer>
