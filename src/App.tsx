@@ -11,7 +11,7 @@ import {
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Plus, Search, Settings, Share2,
-  UserRound, Video, Wallet, X, Play, Pause, Volume2, VolumeX, Trash2
+  UserRound, Video, Wallet, X, Play, Volume2, VolumeX, Trash2
 } from "lucide-react";
 
 type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
@@ -765,6 +765,7 @@ export default function App() {
                   <span className="tiktok-category">{video.category}</span>
                   <div className="tiktok-creator-row">
                     <b>{video.creator_name}</b>
+                    <span className="tiktok-follow-count">{(followCounts[video.user_id] ?? 0).toLocaleString()} followers</span>
                     {video.user_id !== authUser.id && (
                       <button
                         className={following.includes(video.user_id) ? "tiktok-follow-button following" : "tiktok-follow-button"}
