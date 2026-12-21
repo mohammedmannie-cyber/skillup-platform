@@ -615,7 +615,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
       <div><b>{withdrawals.filter(row => row.status === "pending").length}</b><span>Withdrawal requests</span></div>
     </div>
     <div className="edu-admin-heading"><h2>Teacher applications</h2><button className="edu-refresh" onClick={() => void refreshData()}><RefreshCw size={16}/> Refresh</button></div>
-    <AdminTeacherQueue client={client} setNotice={setNotice} notes={teacherNotes} setNotes={setTeacherNotes} onReview={reviewTeacher}/>
+    <AdminTeacherQueue client={client} busy={busy} setNotice={setNotice} notes={teacherNotes} setNotes={setTeacherNotes} onReview={reviewTeacher}/>
     <div className="edu-admin-heading"><h2>Course publishing review</h2></div>
     {courses.filter(row => row.status === "pending_review").length === 0 ? <p className="edu-muted">No courses are waiting for review.</p> : courses.filter(row => row.status === "pending_review").map(course => <article className="edu-admin-card" key={course.id}>
       <b>{course.title}</b><p>{course.description}</p><small>{course.category} · {formatMoney(course.price_cents,course.currency)} · Teacher {course.teacher_id.slice(0,8)}</small>
@@ -643,8 +643,9 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
   </section>;
 }
 
-function AdminTeacherQueue({ client, setNotice, notes, setNotes, onReview }: {
+function AdminTeacherQueue({ client, busy, setNotice, notes, setNotes, onReview }: {
   client: SupabaseClient;
+  busy: boolean;
   setNotice: (value: string) => void;
   notes: Record<string,string>;
   setNotes: (updater: (current: Record<string,string>) => Record<string,string>) => void;
