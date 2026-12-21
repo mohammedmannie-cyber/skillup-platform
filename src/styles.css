@@ -127,3 +127,21 @@
   .video-upload-panel { padding: 20px 16px; margin-left: -2px; margin-right: -2px; }
   .my-video-row { align-items: flex-start; }
 }
+
+
+/* Real video cards contain the player plus metadata/actions, so let card height grow naturally. */
+.feed-video {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+.feed-video .real-video-frame {
+  height: min(72vh, 760px);
+  min-height: 360px;
+}
+@media(max-width:620px) {
+  .feed-video .real-video-frame {
+    height: 58vh;
+    min-height: 320px;
+  }
+}
