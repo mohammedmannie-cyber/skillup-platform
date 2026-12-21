@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BookOpen, Compass, GraduationCap, House, Menu, Play, Plus,
-  Search, Sparkles, UserRound, Video, Heart, Bookmark, MessageCircle,
+  Search, Sparkles, UserRound, Video, Heart, Bookmark,
   Clock3, ChevronRight, Award, Wallet, Settings, X
 } from "lucide-react";
 
