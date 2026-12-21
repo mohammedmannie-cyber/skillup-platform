@@ -1,4 +1,4 @@
-const AccessToken = require('../src/AccessToken2').AccessToken2
+const AccessToken = require('../AccessToken2').AccessToken2
 const ServiceRtc = require('../src/AccessToken2').ServiceRtc
 const ServiceRtm = require('../src/AccessToken2').ServiceRtm
 
