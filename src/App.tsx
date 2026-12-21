@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
@@ -11,7 +11,7 @@ import {
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Plus, Search, Settings, Share2,
-  UserRound, Video, Wallet, X
+  UserRound, Video, Wallet, X, Play, Pause, Volume2, VolumeX, Trash2
 } from "lucide-react";
 
 type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
@@ -28,7 +28,15 @@ type VideoRow = {
   duration_seconds: number | null;
   created_at: string;
 };
-type VideoItem = VideoRow & { videoUrl: string; likes: number };
+type VideoComment = {
+  id: string;
+  video_id: string;
+  user_id: string;
+  display_name: string;
+  body: string;
+  created_at: string;
+};
+type VideoItem = VideoRow & { videoUrl: string };
 
 const TAB_ROUTES: Record<Tab, string> = {
   Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile",
@@ -74,6 +82,19 @@ export default function App() {
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [videoUploadError, setVideoUploadError] = useState("");
+  const feedScrollRef = useRef<HTMLDivElement | null>(null);
+  const commentsRef = useRef<VideoComment[]>([]);
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [followCounts, setFollowCounts] = useState<Record<string, number>>({});
+  const [commentVideo, setCommentVideo] = useState<VideoItem | null>(null);
+  const [comments, setComments] = useState<VideoComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentSending, setCommentSending] = useState(false);
+  const [commentError, setCommentError] = useState("");
+  const [soundOn, setSoundOn] = useState(false);
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
 
   const navigate = (path: string, replace = false) => {
     if (replace) window.history.replaceState({}, "", path);
@@ -174,7 +195,7 @@ export default function App() {
         const rows = (data ?? []) as VideoRow[];
         const items: VideoItem[] = rows.map((row) => {
           const { data: urlData } = client.storage.from(VIDEO_BUCKET).getPublicUrl(row.storage_path);
-          return { ...row, videoUrl: urlData.publicUrl, likes: 0 };
+          return { ...row, videoUrl: urlData.publicUrl };
         });
         setVideos(items);
       }
@@ -184,6 +205,151 @@ export default function App() {
     void loadVideos();
     return () => { active = false; };
   }, [authUser?.id]);
+
+  useEffect(() => {
+    if (!authUser || !supabase || videos.length === 0) {
+      setLiked([]);
+      setSaved([]);
+      setFollowing([]);
+      setLikeCounts({});
+      setCommentCounts({});
+      setFollowCounts({});
+      return;
+    }
+
+    const client = supabase;
+    let active = true;
+    const videoIds = videos.map((video) => video.id);
+    const creatorIds = [...new Set(videos.map((video) => video.user_id).filter((id) => id !== authUser.id))];
+
+    const loadSocialState = async () => {
+      const [likesResult, commentsResult, savesResult, followsResult, followerCountsResult] = await Promise.all([
+        client.from("video_likes").select("video_id,user_id").in("video_id", videoIds),
+        client.from("video_comments").select("video_id").in("video_id", videoIds),
+        client.from("video_saves").select("video_id").eq("user_id", authUser.id),
+        client.from("user_follows").select("followed_id").eq("follower_id", authUser.id),
+        creatorIds.length
+          ? client.from("user_follows").select("followed_id").in("followed_id", creatorIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+      if (!active) return;
+      const firstError = likesResult.error || commentsResult.error || savesResult.error || followsResult.error || followerCountsResult.error;
+      if (firstError) {
+        showNotice("Some social details could not load. Please refresh and try again.");
+        return;
+      }
+
+      const likeRows = likesResult.data ?? [];
+      const commentRows = commentsResult.data ?? [];
+      const saveRows = savesResult.data ?? [];
+      const followRows = followsResult.data ?? [];
+      const followerRows = followerCountsResult.data ?? [];
+
+      setLiked(likeRows.filter((row) => row.user_id === authUser.id).map((row) => row.video_id));
+      setLikeCounts(likeRows.reduce<Record<string, number>>((counts, row) => {
+        counts[row.video_id] = (counts[row.video_id] ?? 0) + 1;
+        return counts;
+      }, {}));
+      setCommentCounts(commentRows.reduce<Record<string, number>>((counts, row) => {
+        counts[row.video_id] = (counts[row.video_id] ?? 0) + 1;
+        return counts;
+      }, {}));
+      setSaved(saveRows.map((row) => row.video_id));
+      setFollowing(followRows.map((row) => row.followed_id));
+      setFollowCounts(followerRows.reduce<Record<string, number>>((counts, row) => {
+        counts[row.followed_id] = (counts[row.followed_id] ?? 0) + 1;
+        return counts;
+      }, {}));
+    };
+
+    void loadSocialState();
+    return () => { active = false; };
+  }, [authUser?.id, videos]);
+
+  useEffect(() => {
+    if (active !== "Home") return;
+    const root = feedScrollRef.current;
+    if (!root) return;
+
+    const players = Array.from(root.querySelectorAll<HTMLVideoElement>("video[data-skillup-video]"));
+    if (players.length === 0) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const player = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+          players.forEach((other) => {
+            if (other !== player) other.pause();
+          });
+          player.muted = !soundOn;
+          void player.play().then(() => {
+            setPlayingVideoId(player.dataset.videoId ?? null);
+          }).catch(() => {
+            setPlayingVideoId(null);
+          });
+        } else {
+          player.pause();
+          if (player.dataset.videoId === playingVideoId) setPlayingVideoId(null);
+        }
+      });
+    }, { root, threshold: [0, 0.35, 0.65, 1] });
+
+    players.forEach((player) => observer.observe(player));
+    return () => observer.disconnect();
+  }, [active, videos, feedTab, following, soundOn]);
+
+  useEffect(() => {
+    if (!commentVideo || !supabase) return;
+    const client = supabase;
+    let active = true;
+    setComments([]);
+    commentsRef.current = [];
+    setCommentsLoading(true);
+    setCommentError("");
+
+    const loadComments = async () => {
+      const { data, error } = await client
+        .from("video_comments")
+        .select("id,video_id,user_id,display_name,body,created_at")
+        .eq("video_id", commentVideo.id)
+        .order("created_at", { ascending: true })
+        .limit(100);
+
+      if (!active) return;
+      if (error) {
+        setCommentError(error.message);
+      } else {
+        const rows = (data ?? []) as VideoComment[];
+        commentsRef.current = rows;
+        setComments(rows);
+        setCommentCounts((current) => ({ ...current, [commentVideo.id]: rows.length }));
+      }
+      setCommentsLoading(false);
+    };
+
+    const channel = client
+      .channel(`skillup-comments-${commentVideo.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${commentVideo.id}` },
+        (payload) => {
+          const incoming = payload.new as VideoComment;
+          if (commentsRef.current.some((comment) => comment.id === incoming.id)) return;
+          const next = [...commentsRef.current, incoming];
+          commentsRef.current = next;
+          setComments(next);
+          setCommentCounts((current) => ({ ...current, [incoming.video_id]: (current[incoming.video_id] ?? 0) + 1 }));
+        },
+      )
+      .subscribe();
+
+    void loadComments();
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
+  }, [commentVideo?.id]);
 
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -233,9 +399,131 @@ export default function App() {
     { label: "Learn" as Tab, icon: BookOpen },
     { label: "Profile" as Tab, icon: UserRound }
   ];
-  const toggleVideoId = (items: string[], id: string, setter: (v: string[]) => void) =>
-    setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
+
+  const addCommentOnce = (comment: VideoComment) => {
+    if (commentsRef.current.some((item) => item.id === comment.id)) return;
+    const next = [...commentsRef.current, comment];
+    commentsRef.current = next;
+    setComments(next);
+    setCommentCounts((current) => ({ ...current, [comment.video_id]: (current[comment.video_id] ?? 0) + 1 }));
+  };
+
+  const handleToggleLike = async (video: VideoItem) => {
+    if (!supabase || !authUser) return;
+    const isLiked = liked.includes(video.id);
+    const result = isLiked
+      ? await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", authUser.id)
+      : await supabase.from("video_likes").insert({ video_id: video.id, user_id: authUser.id });
+    if (result.error) {
+      showNotice("Could not update your like. Please try again.");
+      return;
+    }
+    setLiked((current) => isLiked ? current.filter((id) => id !== video.id) : [...current, video.id]);
+    setLikeCounts((current) => ({ ...current, [video.id]: Math.max(0, (current[video.id] ?? 0) + (isLiked ? -1 : 1)) }));
+  };
+
+  const handleToggleSave = async (video: VideoItem) => {
+    if (!supabase || !authUser) return;
+    const isSaved = saved.includes(video.id);
+    const result = isSaved
+      ? await supabase.from("video_saves").delete().eq("video_id", video.id).eq("user_id", authUser.id)
+      : await supabase.from("video_saves").insert({ video_id: video.id, user_id: authUser.id });
+    if (result.error) {
+      showNotice("Could not update your saved videos. Please try again.");
+      return;
+    }
+    setSaved((current) => isSaved ? current.filter((id) => id !== video.id) : [...current, video.id]);
+    showNotice(isSaved ? "Video removed from Saved." : "Video saved to your profile.");
+  };
+
+  const handleToggleFollow = async (video: VideoItem) => {
+    if (!supabase || !authUser || video.user_id === authUser.id) return;
+    const isFollowing = following.includes(video.user_id);
+    const result = isFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", authUser.id).eq("followed_id", video.user_id)
+      : await supabase.from("user_follows").insert({ follower_id: authUser.id, followed_id: video.user_id });
+    if (result.error) {
+      showNotice("Could not update your following list. Please try again.");
+      return;
+    }
+    setFollowing((current) => isFollowing ? current.filter((id) => id !== video.user_id) : [...current, video.user_id]);
+    setFollowCounts((current) => ({ ...current, [video.user_id]: Math.max(0, (current[video.user_id] ?? 0) + (isFollowing ? -1 : 1)) }));
+  };
+
+  const handleSendComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || !authUser || !commentVideo) return;
+    const body = commentDraft.trim();
+    if (!body) return;
+    if (body.length > 500) {
+      setCommentError("Comments must be 500 characters or fewer.");
+      return;
+    }
+    setCommentSending(true);
+    setCommentError("");
+    const displayName = String(
+      authUser.user_metadata.full_name
+      || authUser.user_metadata.name
+      || signedInEmail.split("@")[0]
+      || "SKILLUP Member"
+    ).slice(0, 80);
+    try {
+      const { data, error } = await supabase
+        .from("video_comments")
+        .insert({ video_id: commentVideo.id, user_id: authUser.id, display_name: displayName, body })
+        .select("id,video_id,user_id,display_name,body,created_at")
+        .single();
+      if (error) throw error;
+      addCommentOnce(data as VideoComment);
+      setCommentDraft("");
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : "Your comment could not be sent. Please try again.");
+    } finally {
+      setCommentSending(false);
+    }
+  };
+
+  const handleDeleteComment = async (comment: VideoComment) => {
+    if (!supabase || !commentVideo) return;
+    const { error } = await supabase.from("video_comments").delete().eq("id", comment.id);
+    if (error) {
+      setCommentError("This comment could not be deleted.");
+      return;
+    }
+    const next = commentsRef.current.filter((item) => item.id !== comment.id);
+    commentsRef.current = next;
+    setComments(next);
+    setCommentCounts((current) => ({ ...current, [comment.video_id]: Math.max(0, (current[comment.video_id] ?? 0) - 1) }));
+  };
+
+  const handleTogglePlayback = (videoId: string) => {
+    const player = Array.from(feedScrollRef.current?.querySelectorAll<HTMLVideoElement>("video[data-skillup-video]") ?? [])
+      .find((element) => element.dataset.videoId === videoId);
+    if (!player) return;
+    if (player.paused) {
+      player.muted = !soundOn;
+      void player.play().then(() => setPlayingVideoId(videoId)).catch(() => showNotice("Tap the video again to start playback."));
+    } else {
+      player.pause();
+      setPlayingVideoId(null);
+    }
+  };
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    const players = Array.from(feedScrollRef.current?.querySelectorAll<HTMLVideoElement>("video[data-skillup-video]") ?? []);
+    players.forEach((player) => { player.muted = !next; });
+    const activePlayer = players.find((player) => player.dataset.videoId === playingVideoId);
+    if (next && activePlayer) void activePlayer.play().catch(() => showNotice("Tap the video to enable sound."));
+  };
+
+  const handleOpenComments = (video: VideoItem) => {
+    setCommentVideo(video);
+    setCommentDraft("");
+    setCommentError("");
+  };
 
   const handleVideoFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0] ?? null;
@@ -332,8 +620,9 @@ export default function App() {
 
   const myVideos = authUser ? videos.filter((video) => video.user_id === authUser.id) : [];
   const visibleVideos = feedTab === "Following"
-    ? videos.filter((video) => following.includes(video.creator_name))
+    ? videos.filter((video) => following.includes(video.user_id))
     : videos;
+  const savedVideos = videos.filter((video) => saved.includes(video.id));
 
   const handleSignOut = async () => {
     if (!supabase) return;
@@ -410,7 +699,7 @@ export default function App() {
   );
 
   return (
-    <div className="app-shell">
+    <div className={active === "Home" ? "app-shell tiktok-shell" : "app-shell"}>
       <header className="topbar">
         <button className="brand" onClick={() => setActive("Home")} aria-label="SKILLUP home">
           <span className="brand-mark">S</span><span>SKILL<span className="gold">UP</span><small>LEARN. SHARE. GROW.</small></span>
@@ -426,70 +715,106 @@ export default function App() {
       </header>
       {menuOpen && <div className="mobile-menu">{nav.map(({label,icon:Icon}) => <button key={label} onClick={() => {setActive(label);setMenuOpen(false);}}><Icon size={18}/>{label}</button>)}</div>}
 
-      <main className="main-content">
-        {active === "Home" && <section className="feed-page">
-          <div className="feed-tabs">
-            {["For You", "Following", "Explore"].map(t => (
-              <button key={t} className={feedTab === t ? "feed-tab-active" : ""} onClick={() => t === "Explore" ? setActive("Explore") : setFeedTab(t)}>{t}</button>
-            ))}
-            <button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button>
+      <main className={active === "Home" ? "main-content tiktok-main-content" : "main-content"}>
+        {active === "Home" && <section className="feed-page tiktok-feed-page">
+          <div className="feed-tabs tiktok-feed-tabs">
+            <button className={feedTab === "For You" ? "feed-tab-active" : ""} onClick={() => setFeedTab("For You")}>For You</button>
+            <button className={feedTab === "Following" ? "feed-tab-active" : ""} onClick={() => setFeedTab("Following")}>Following</button>
+            <button aria-label="Explore videos" onClick={() => setActive("Explore")}><Search size={18}/></button>
           </div>
-          {videosLoading && <p className="empty-state">Loading videos…</p>}
-          {videoLoadError && <p className="video-feedback" role="alert">Could not load videos: {videoLoadError}</p>}
+          {videosLoading && <div className="tiktok-feed-message">Loading videos…</div>}
+          {videoLoadError && <div className="tiktok-feed-message tiktok-feed-error" role="alert">{videoLoadError}</div>}
           {!videosLoading && !videoLoadError && videos.length === 0 && (
-            <div className="empty-state video-empty">
-              <Video size={34}/>
+            <div className="tiktok-feed-empty">
+              <Video size={38}/>
               <h2>No videos yet</h2>
-              <p>Be the first to share a useful skill with the SKILLUP community.</p>
+              <p>Be the first to teach the community something useful.</p>
               <button className="small-button" onClick={() => setActive("Create")}>Upload your first video</button>
             </div>
           )}
-          {visibleVideos.map(video => (
-            <article className="feed-video" key={video.id}>
-              <div className="feed-video-art real-video-frame">
+          {!videosLoading && !videoLoadError && feedTab === "Following" && visibleVideos.length === 0 && (
+            <div className="tiktok-feed-empty">
+              <Heart size={38}/>
+              <h2>Your Following feed is empty</h2>
+              <p>Follow creators to see their latest skill videos here.</p>
+              <button className="small-button" onClick={() => setFeedTab("For You")}>Explore For You</button>
+            </div>
+          )}
+          <div className="tiktok-feed-scroll" ref={feedScrollRef}>
+            {visibleVideos.map(video => (
+              <article className="tiktok-card" key={video.id}>
                 <video
-                  className="real-video-player"
-                  controls
-                  playsInline
-                  preload="metadata"
+                  className="tiktok-video"
+                  data-skillup-video="true"
+                  data-video-id={video.id}
                   src={video.videoUrl}
+                  playsInline
+                  loop
+                  muted={!soundOn}
+                  preload="metadata"
                   aria-label={video.title}
-                  onError={() => showNotice("This video could not be played. Try an MP4 video encoded with H.264 and AAC audio.")}
-                >
-                  Your browser does not support HTML video playback.
-                </video>
-                <span className="feed-skill">{video.category.toUpperCase()}</span>
-              </div>
-              <div className="feed-video-meta">
-                <strong>{video.title}</strong>
-                {video.description && <p>{video.description}</p>}
-                <span>By {video.creator_name}</span>
-              </div>
-              <div className="feed-actions">
-                <button aria-label="Like video" onClick={() => toggleVideoId(liked, video.id, setLiked)}>
-                  <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
-                  <small>{liked.includes(video.id) ? 1 : 0}</small>
-                </button>
-                <button aria-label="Comment" onClick={() => showNotice("Comments will be connected in the next social features update.")}><MessageCircle/><small>Comment</small></button>
-                <button aria-label="Share video" onClick={() => {
-                  if (navigator.share) void navigator.share({ title: video.title, url: video.videoUrl }).catch(() => undefined);
-                  else void navigator.clipboard?.writeText(video.videoUrl).then(() => showNotice("Video link copied."));
-                }}><Share2/><small>Share</small></button>
-                <button aria-label="Save video" onClick={() => toggleVideoId(saved, video.id, setSaved)}>
-                  <Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/>
-                  <small>{saved.includes(video.id) ? "Saved" : "Save"}</small>
-                </button>
-              </div>
-              <div className="feed-follow">
-                <b>{video.creator_name}</b>
-                <button onClick={() => setFollowing(old => old.includes(video.creator_name) ? old.filter(x => x !== video.creator_name) : [...old, video.creator_name])}>
-                  {following.includes(video.creator_name) ? <><Check size={14}/> Following</> : "＋ Follow"}
-                </button>
-                {video.user_id === authUser?.id && <small>Your video</small>}
-              </div>
-            </article>
-          ))}
-          {feedTab === "Following" && visibleVideos.length === 0 && !videosLoading && <p className="empty-state">Follow creators to see their videos here.</p>}
+                  onClick={() => handleTogglePlayback(video.id)}
+                  onError={() => showNotice("This video could not be played. Try an MP4 encoded with H.264 video and AAC audio.")}
+                />
+                <div className="tiktok-video-shade"/>
+                <div className="tiktok-video-info">
+                  <span className="tiktok-category">{video.category}</span>
+                  <div className="tiktok-creator-row">
+                    <b>{video.creator_name}</b>
+                    {video.user_id !== authUser.id && (
+                      <button
+                        className={following.includes(video.user_id) ? "tiktok-follow-button following" : "tiktok-follow-button"}
+                        onClick={() => void handleToggleFollow(video)}
+                      >
+                        {following.includes(video.user_id) ? "Following" : "Follow"}
+                      </button>
+                    )}
+                    {video.user_id === authUser.id && <span className="tiktok-own-label">Your video</span>}
+                  </div>
+                  <h2>{video.title}</h2>
+                  {video.description && <p>{video.description}</p>}
+                  <div className="tiktok-video-footer"><span>SKILLUP · {video.category}</span><span>{video.duration_seconds ? `${Math.floor(video.duration_seconds / 60)}:${String(Math.floor(video.duration_seconds % 60)).padStart(2, "0")}` : "Skill video"}</span></div>
+                </div>
+                <div className="tiktok-action-rail">
+                  <div className="tiktok-creator-avatar">{video.creator_name.slice(0,1).toUpperCase()}</div>
+                  {video.user_id !== authUser.id && (
+                    <button className="tiktok-rail-follow" aria-label={following.includes(video.user_id) ? "Unfollow creator" : "Follow creator"} onClick={() => void handleToggleFollow(video)}>
+                      {following.includes(video.user_id) ? <Check size={16}/> : <Plus size={16}/>}
+                    </button>
+                  )}
+                  <button className={liked.includes(video.id) ? "tiktok-action liked" : "tiktok-action"} aria-label="Like video" onClick={() => void handleToggleLike(video)}>
+                    <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
+                    <small>{(likeCounts[video.id] ?? 0).toLocaleString()}</small>
+                  </button>
+                  <button className="tiktok-action" aria-label="Open comments" onClick={() => handleOpenComments(video)}>
+                    <MessageCircle/>
+                    <small>{(commentCounts[video.id] ?? 0).toLocaleString()}</small>
+                  </button>
+                  <button className={saved.includes(video.id) ? "tiktok-action saved" : "tiktok-action"} aria-label="Save video" onClick={() => void handleToggleSave(video)}>
+                    <Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/>
+                    <small>{saved.includes(video.id) ? "Saved" : "Save"}</small>
+                  </button>
+                  <button className="tiktok-action" aria-label="Share video" onClick={() => {
+                    if (navigator.share) void navigator.share({ title: video.title, url: video.videoUrl }).catch(() => undefined);
+                    else if (navigator.clipboard) void navigator.clipboard.writeText(video.videoUrl).then(() => showNotice("Video link copied."));
+                    else showNotice(video.videoUrl);
+                  }}>
+                    <Share2/>
+                    <small>Share</small>
+                  </button>
+                  <button className="tiktok-action tiktok-sound-button" aria-label={soundOn ? "Mute video" : "Turn on sound"} onClick={handleToggleSound}>
+                    {soundOn ? <Volume2/> : <VolumeX/>}
+                    <small>{soundOn ? "Sound on" : "Muted"}</small>
+                  </button>
+                </div>
+                {playingVideoId !== video.id && (
+                  <button className="tiktok-play-overlay" aria-label="Play video" onClick={() => handleTogglePlayback(video.id)}>
+                    <Play fill="currentColor" size={32}/>
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
         </section>}
 
         {active === "Explore" && <section className="page-section">
@@ -570,6 +895,18 @@ export default function App() {
             <div><b>{liked.length}</b><span>Likes</span></div>
           </div>
           <button className="small-button profile-upload-button" onClick={() => setActive("Create")}><Plus size={16}/> Upload a video</button>
+          <h2 className="my-videos-heading">Saved videos</h2>
+          {savedVideos.length === 0 ? <p className="notice">Videos you save from the feed will appear here.</p> : (
+            <div className="my-video-list">
+              {savedVideos.map(video => (
+                <div className="my-video-row" key={video.id}>
+                  <Bookmark size={18}/>
+                  <span>{video.title}</span>
+                  <small>{video.creator_name}</small>
+                </div>
+              ))}
+            </div>
+          )}
           <h2 className="my-videos-heading">My videos</h2>
           {myVideos.length === 0 ? <p className="notice">Your uploaded videos will appear here.</p> : (
             <div className="my-video-list">
@@ -592,6 +929,67 @@ export default function App() {
           <p className="notice">Your account is authenticated with Supabase. Your uploads are stored in your own account folder.</p>
         </section>}
       </main>
+
+      {commentVideo && (
+        <div className="comments-backdrop" role="presentation" onClick={() => setCommentVideo(null)}>
+          <section
+            className="comments-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Comments on ${commentVideo.title}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="comments-sheet-header">
+              <div>
+                <h2>Comments</h2>
+                <span>{(commentCounts[commentVideo.id] ?? comments.length).toLocaleString()} comments</span>
+              </div>
+              <button aria-label="Close comments" onClick={() => setCommentVideo(null)}><X size={21}/></button>
+            </header>
+            <div className="comments-list">
+              {commentsLoading && <p className="comments-empty">Loading comments…</p>}
+              {!commentsLoading && comments.length === 0 && (
+                <div className="comments-empty">
+                  <MessageCircle size={28}/>
+                  <b>Start the conversation</b>
+                  <span>Be the first to share a helpful thought.</span>
+                </div>
+              )}
+              {comments.map(comment => (
+                <article className="comment-item" key={comment.id}>
+                  <div className="comment-avatar">{comment.display_name.slice(0,1).toUpperCase()}</div>
+                  <div className="comment-body">
+                    <div className="comment-meta">
+                      <b>{comment.display_name}</b>
+                      <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString()}</time>
+                    </div>
+                    <p>{comment.body}</p>
+                  </div>
+                  {(comment.user_id === authUser.id || commentVideo.user_id === authUser.id) && (
+                    <button className="comment-delete" aria-label="Delete comment" onClick={() => void handleDeleteComment(comment)}><Trash2 size={15}/></button>
+                  )}
+                </article>
+              ))}
+            </div>
+            {commentError && <p className="comment-error" role="alert">{commentError}</p>}
+            <form className="comment-composer" onSubmit={handleSendComment}>
+              <div className="comment-current-avatar">{String(authUser.user_metadata.full_name || signedInEmail || "S").slice(0,1).toUpperCase()}</div>
+              <textarea
+                value={commentDraft}
+                onChange={(event) => setCommentDraft(event.target.value)}
+                placeholder="Add a helpful comment…"
+                rows={1}
+                maxLength={500}
+                aria-label="Write a comment"
+                disabled={commentSending}
+              />
+              <button type="submit" disabled={commentSending || !commentDraft.trim()}>
+                {commentSending ? "Sending…" : "Post"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
       {notice && <div className="toast-message" role="status">{notice}</div>}
       <footer><div className="footer-brand"><span className="brand-mark">S</span><b>SKILL<span className="gold">UP</span></b></div><span>Learn. Share. Grow.</span><span>© 2026 SKILLUP</span></footer>
       <nav className="bottom-nav" aria-label="Mobile navigation">{nav.map(({label,icon:Icon}) => <button key={label} onClick={() => setActive(label)} className={active===label ? "bottom-item active" : "bottom-item"}><Icon size={20}/><small>{label}</small></button>)}</nav>
