@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import AgoraRTC from "agora-rtc-sdk-ng";
 import {
   AlertCircle, ArrowLeft, CalendarDays, Camera, CameraOff, CheckCircle2,
   Clock3, Mic, MicOff, PhoneOff, RefreshCw, ShieldCheck, UserRound, Video,
@@ -444,7 +443,7 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
   useEffect(() => {
     if (!client) return;
     let disposed = false;
-    let rtc: ReturnType<typeof AgoraRTC.createClient> | null = null;
+    let rtc: any = null;
     let audioTrack: any = null;
     let videoTrack: any = null;
 
@@ -457,6 +456,8 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
         }
         if (disposed) return;
 
+        const agoraSdk = await import("agora-rtc-sdk-ng");
+        const AgoraRTC = agoraSdk.default;
         rtc = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
         rtc.on("user-published", async (remoteUser, mediaType) => {
           try {
