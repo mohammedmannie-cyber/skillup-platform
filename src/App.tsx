@@ -57,7 +57,93 @@ type TeacherApplication = {
   reviewed_at: string | null;
   created_at: string;
 };
-type VideoItem = VideoRow & { videoUrl: string };
+type VideoItem = VideoRow & {
+  videoUrl: string;
+  isFeatured?: boolean;
+  sourcePageUrl?: string;
+  sourceCredit?: string;
+  licenseName?: string;
+  licenseUrl?: string;
+};
+
+const FEATURED_SKILL_VIDEOS: VideoItem[] = [
+  {
+    id: "skillup-sample-email-fr",
+    user_id: "00000000-0000-0000-0000-000000000000",
+    creator_name: "SKILLUP Skills Library",
+    title: "Comment envoyer un e-mail aux participants",
+    description: "Une courte leçon pratique sur l'envoi d'e-mails aux participants d'un événement. Vidéo originale de Geugeor-WMF.",
+    category: "Communication",
+    storage_path: "",
+    mime_type: "video/webm",
+    file_size_bytes: 24392187,
+    duration_seconds: 374.4,
+    created_at: "2026-12-21T00:00:00.000Z",
+    videoUrl: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Episode_5_-_How_to_email_participants_FR.webm",
+    isFeatured: true,
+    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Episode_5_-_How_to_email_participants_FR.webm",
+    sourceCredit: "Geugeor-WMF",
+    licenseName: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
+    id: "skillup-sample-email-en",
+    user_id: "00000000-0000-0000-0000-000000000000",
+    creator_name: "SKILLUP Skills Library",
+    title: "How to email event participants",
+    description: "A practical lesson on sending email updates to event participants. Original video by Udehb-WMF.",
+    category: "Communication",
+    storage_path: "",
+    mime_type: "video/webm",
+    file_size_bytes: 47632333,
+    duration_seconds: 377.34,
+    created_at: "2026-12-20T23:00:00.000Z",
+    videoUrl: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Episode_5_How_To_Email_Participants.webm",
+    isFeatured: true,
+    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Episode_5_How_To_Email_Participants.webm",
+    sourceCredit: "Udehb-WMF",
+    licenseName: "CC BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  },
+  {
+    id: "skillup-sample-upload-photos",
+    user_id: "00000000-0000-0000-0000-000000000000",
+    creator_name: "SKILLUP Skills Library",
+    title: "How to upload photos online",
+    description: "An instructional digital-skills video about uploading photos. Original video by Nassima Chahboun.",
+    category: "Digital Skills",
+    storage_path: "",
+    mime_type: "video/webm",
+    file_size_bytes: 28315464,
+    duration_seconds: 104.363,
+    created_at: "2026-12-20T22:00:00.000Z",
+    videoUrl: "https://commons.wikimedia.org/wiki/Special:Redirect/file/How-to-upload-photos.webm",
+    isFeatured: true,
+    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:How-to-upload-photos.webm",
+    sourceCredit: "Nassima Chahboun",
+    licenseName: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
+    id: "skillup-sample-translate-wiki",
+    user_id: "00000000-0000-0000-0000-000000000000",
+    creator_name: "SKILLUP Skills Library",
+    title: "How to translate on Meta-Wiki",
+    description: "A screen tutorial demonstrating how to translate pages on Meta-Wiki. Original video by Akwugo.",
+    category: "Digital Skills",
+    storage_path: "",
+    mime_type: "video/webm",
+    file_size_bytes: 15910000,
+    duration_seconds: 99,
+    created_at: "2026-12-20T21:00:00.000Z",
+    videoUrl: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Video_tutorial.webm",
+    isFeatured: true,
+    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Video_tutorial.webm",
+    sourceCredit: "Akwugo",
+    licenseName: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+];
 
 const TAB_ROUTES: Record<Tab, string> = {
   Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile", Admin: "/admin",
@@ -1054,9 +1140,10 @@ export default function App() {
   };
 
   const myVideos = authUser ? videos.filter((video) => video.user_id === authUser.id) : [];
+  const allFeedVideos = [...videos, ...FEATURED_SKILL_VIDEOS];
   const visibleVideos = feedTab === "Following"
     ? videos.filter((video) => following.includes(video.user_id))
-    : videos;
+    : allFeedVideos;
   const savedVideos = videos.filter((video) => saved.includes(video.id));
 
   const handleSignOut = async () => {
@@ -1159,7 +1246,7 @@ export default function App() {
           </div>
           {videosLoading && <div className="tiktok-feed-message">Loading videos…</div>}
           {videoLoadError && <div className="tiktok-feed-message tiktok-feed-error" role="alert">{videoLoadError}</div>}
-          {!videosLoading && !videoLoadError && videos.length === 0 && (
+          {!videosLoading && !videoLoadError && allFeedVideos.length === 0 && (
             <div className="tiktok-feed-empty">
               <Video size={38}/>
               <h2>No videos yet</h2>
@@ -1179,7 +1266,7 @@ export default function App() {
             {visibleVideos.map(video => (
               <article className="tiktok-card" key={video.id}>
                 <video
-                  className="tiktok-video"
+                  className={video.isFeatured ? "tiktok-video tiktok-featured-video" : "tiktok-video"}
                   data-skillup-video="true"
                   data-video-id={video.id}
                   src={video.videoUrl}
@@ -1189,15 +1276,16 @@ export default function App() {
                   preload="metadata"
                   aria-label={video.title}
                   onClick={() => handleTogglePlayback(video.id)}
-                  onError={() => showNotice("This video could not be played. Try an MP4 encoded with H.264 video and AAC audio.")}
+                  onError={() => showNotice(video.isFeatured ? "This sample could not be loaded from its original source. Use the source link below to open it." : "This video could not be played. Please try an MP4 encoded with H.264 video and AAC audio.")}
                 />
                 <div className="tiktok-video-shade"/>
                 <div className="tiktok-video-info">
                   <span className="tiktok-category">{video.category}</span>
                   <div className="tiktok-creator-row">
                     <b>{video.creator_name}</b>
-                    <span className="tiktok-follow-count">{(followCounts[video.user_id] ?? 0).toLocaleString()} followers</span>
-                    {video.user_id !== authUser.id && (
+                    {!video.isFeatured && <span className="tiktok-follow-count">{(followCounts[video.user_id] ?? 0).toLocaleString()} followers</span>}
+                    {video.isFeatured && <span className="tiktok-featured-label">SAMPLE</span>}
+                    {!video.isFeatured && video.user_id !== authUser.id && (
                       <button
                         className={following.includes(video.user_id) ? "tiktok-follow-button following" : "tiktok-follow-button"}
                         onClick={() => void handleToggleFollow(video)}
@@ -1205,47 +1293,56 @@ export default function App() {
                         {following.includes(video.user_id) ? "Following" : "Follow"}
                       </button>
                     )}
-                    {video.user_id === authUser.id && <span className="tiktok-own-label">Your video</span>}
+                    {!video.isFeatured && video.user_id === authUser.id && <span className="tiktok-own-label">Your video</span>}
                   </div>
                   <h2>{video.title}</h2>
                   {video.description && <p>{video.description}</p>}
                   <div className="tiktok-video-footer"><span>SKILLUP · {video.category}</span><span>{video.duration_seconds ? `${Math.floor(video.duration_seconds / 60)}:${String(Math.floor(video.duration_seconds % 60)).padStart(2, "0")}` : "Skill video"}</span></div>
+                  {video.isFeatured && video.sourcePageUrl && (
+                    <div className="tiktok-source-credit">
+                      <a href={video.sourcePageUrl} target="_blank" rel="noreferrer">Original: {video.sourceCredit}</a>
+                      <a href={video.licenseUrl} target="_blank" rel="noreferrer">{video.licenseName}</a>
+                    </div>
+                  )}
                 </div>
                 <div className="tiktok-action-rail">
                   <div className="tiktok-creator-avatar">{video.creator_name.slice(0,1).toUpperCase()}</div>
-                  {video.user_id !== authUser.id && (
+                  {!video.isFeatured && video.user_id !== authUser.id && (
                     <button className="tiktok-rail-follow" aria-label={following.includes(video.user_id) ? "Unfollow creator" : "Follow creator"} onClick={() => void handleToggleFollow(video)}>
                       {following.includes(video.user_id) ? <Check size={16}/> : <Plus size={16}/>}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className={liked.includes(video.id) ? "tiktok-action liked" : "tiktok-action"}
-                    aria-label="Like video"
-                    aria-pressed={liked.includes(video.id)}
-                    disabled={likePending.includes(video.id)}
-                    onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handleToggleLike(video); }}
-                  >
-                    <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
-                    <small>{(likeCounts[video.id] ?? 0).toLocaleString()}</small>
-                  </button>
-                  <button
-                    type="button"
-                    className="tiktok-action"
-                    aria-label="Open comments"
-                    onClick={(event) => { event.preventDefault(); event.stopPropagation(); handleOpenComments(video); }}
-                  >
-                    <MessageCircle/>
-                    <small>{(commentCounts[video.id] ?? 0).toLocaleString()}</small>
-                  </button>
-                  <button className={saved.includes(video.id) ? "tiktok-action saved" : "tiktok-action"} aria-label="Save video" onClick={() => void handleToggleSave(video)}>
-                    <Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/>
-                    <small>{saved.includes(video.id) ? "Saved" : "Save"}</small>
-                  </button>
+                  {!video.isFeatured && <>
+                    <button
+                      type="button"
+                      className={liked.includes(video.id) ? "tiktok-action liked" : "tiktok-action"}
+                      aria-label="Like video"
+                      aria-pressed={liked.includes(video.id)}
+                      disabled={likePending.includes(video.id)}
+                      onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handleToggleLike(video); }}
+                    >
+                      <Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/>
+                      <small>{(likeCounts[video.id] ?? 0).toLocaleString()}</small>
+                    </button>
+                    <button
+                      type="button"
+                      className="tiktok-action"
+                      aria-label="Open comments"
+                      onClick={(event) => { event.preventDefault(); event.stopPropagation(); handleOpenComments(video); }}
+                    >
+                      <MessageCircle/>
+                      <small>{(commentCounts[video.id] ?? 0).toLocaleString()}</small>
+                    </button>
+                    <button className={saved.includes(video.id) ? "tiktok-action saved" : "tiktok-action"} aria-label="Save video" onClick={() => void handleToggleSave(video)}>
+                      <Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/>
+                      <small>{saved.includes(video.id) ? "Saved" : "Save"}</small>
+                    </button>
+                  </>}
                   <button className="tiktok-action" aria-label="Share video" onClick={() => {
-                    if (navigator.share) void navigator.share({ title: video.title, url: video.videoUrl }).catch(() => undefined);
-                    else if (navigator.clipboard) void navigator.clipboard.writeText(video.videoUrl).then(() => showNotice("Video link copied."));
-                    else showNotice(video.videoUrl);
+                    const shareUrl = video.sourcePageUrl ?? video.videoUrl;
+                    if (navigator.share) void navigator.share({ title: video.title, url: shareUrl }).catch(() => undefined);
+                    else if (navigator.clipboard) void navigator.clipboard.writeText(shareUrl).then(() => showNotice("Video link copied."));
+                    else showNotice(shareUrl);
                   }}>
                     <Share2/>
                     <small>Share</small>
