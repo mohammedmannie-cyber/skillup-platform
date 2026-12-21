@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
@@ -53,7 +53,7 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAuthError("");
     if (!supabase) {
