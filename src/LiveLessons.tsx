@@ -114,8 +114,8 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
     () => sessions.filter((session) => session.teacher_id === user.id), [sessions, user.id],
   );
   const myBookings = useMemo(
-    () => bookings.filter((booking) => booking.learner_id === user.id || booking.teacher_id === user.id),
-    [bookings, user.id],
+    () => isAdmin ? bookings : bookings.filter((booking) => booking.learner_id === user.id || booking.teacher_id === user.id),
+    [bookings, user.id, isAdmin],
   );
   const adminPayments = useMemo(
     () => bookings.filter((booking) => booking.status === "awaiting_payment" && booking.payment_reference),
@@ -345,12 +345,13 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
         {myBookings.length ? myBookings.map((booking) => {
           const session = sessionsById.get(booking.session_id);
           const isTeacher = booking.teacher_id === user.id;
-          const canJoin = booking.status === "confirmed" && session && isInsideJoinWindow(session);
+          const isParticipant = isTeacher || booking.learner_id === user.id;
+          const canJoin = isParticipant && booking.status === "confirmed" && session && isInsideJoinWindow(session);
           const joinOpensAt = session ? new Date(new Date(session.scheduled_start).getTime() - 15 * 60_000) : null;
           return (
             <article className="live-booking-card" key={booking.id}>
               <div className="live-booking-info">
-                <span className="live-type-pill"><Video size={13}/> {isTeacher ? "You are teaching" : "Your lesson"}</span>
+                <span className="live-type-pill"><Video size={13}/> {isAdmin && !isParticipant ? "Admin review" : isTeacher ? "You are teaching" : "Your lesson"}</span>
                 <h3>{session?.title ?? "Private lesson"}</h3>
                 <p>{session ? formatDateTime(session.scheduled_start) + " · " + session.duration_minutes + " minutes" : "Lesson details unavailable"}</p>
                 <div className="live-status-line">
@@ -358,7 +359,7 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
                   <span className={"live-status-pill " + booking.payment_status}>{booking.payment_status.replace(/_/g, " ")}</span>
                   <b>{booking.amount_cents === 0 ? "Free" : formatMoney(booking.amount_cents, booking.currency)}</b>
                 </div>
-                {booking.status === "awaiting_payment" && booking.payment_status === "pending" && !isTeacher && (
+                {booking.status === "awaiting_payment" && booking.payment_status === "pending" && booking.learner_id === user.id && (
                   <div className="live-payment-reference">
                     <label>Payment reference
                       <input value={paymentReferences[booking.id] ?? booking.payment_reference ?? ""} onChange={(event) => setPaymentReferences((current) => ({ ...current, [booking.id]: event.target.value }))} placeholder="Enter transaction/reference ID" maxLength={200}/>
@@ -375,7 +376,7 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
               </div>
               <div className="live-booking-actions">
                 {canJoin && <button type="button" className="live-primary-button" onClick={() => setActiveBooking(booking)}><Video size={17}/> Join lesson</button>}
-                {(booking.status === "awaiting_payment" || booking.status === "confirmed") && (
+                {(booking.status === "awaiting_payment" || booking.status === "confirmed") && (isParticipant || isAdmin) && (
                   <button type="button" className="live-quiet-button" onClick={() => void cancelBooking(booking)} disabled={busy}>Cancel booking</button>
                 )}
               </div>
