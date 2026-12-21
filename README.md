@@ -82,3 +82,12 @@ In the Supabase Dashboard, ensure Email provider is enabled. Set the Site URL to
 - Video metadata is stored in `public.videos` with row-level security. Only signed-in users can read the published feed; each user can manage only their own video rows.
 - The bucket is public because these are community-feed posts. Anyone with a video URL can watch a published video; the bucket does not grant public file listing.
 - The feed plays the original media with native browser controls and audio enabled. Autoplay is not forced.
+
+
+## TikTok-style feed and social interactions
+
+- The Home feed is a full-height vertical scrolling feed with mandatory snap points, automatic play/pause for the video in view, looping and a user-controlled sound toggle. Videos start muted because browsers block autoplay with sound until the viewer interacts.
+- Comments are stored in `public.video_comments`, can be posted and deleted by the author or the owner of the video, and new comments are delivered to open comment sheets through Supabase Realtime.
+- Likes, saved videos and follows are persisted in `public.video_likes`, `public.video_saves`, and `public.user_follows`.
+- Every social table has row-level security. Users can create or remove only their own likes, saves and follows. Comment reads and writes are scoped to visible published videos.
+- The video action rail shows live counts for likes, comments and followers based on Supabase records.
