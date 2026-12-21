@@ -91,3 +91,16 @@ In the Supabase Dashboard, ensure Email provider is enabled. Set the Site URL to
 - Likes, saved videos and follows are persisted in `public.video_likes`, `public.video_saves`, and `public.user_follows`.
 - Every social table has row-level security. Users can create or remove only their own likes, saves and follows. Comment reads and writes are scoped to visible published videos.
 - The video action rail shows live counts for likes, comments and followers based on Supabase records.
+
+## Editable profiles and teacher applications
+
+- Signed-in members can edit their full name, short biography, and country from the Profile screen.
+- Profile photos accept JPG, PNG, or WebP up to 5 MB. The public avatar bucket serves direct image URLs; uploads, object listing, and deletion are scoped to the owner's UUID folder.
+- Teacher applications are stored in `public.teacher_applications`. Applicants can read only their own submissions and can submit an application for their own account.
+- Only one pending application is allowed per account. A rejected application can be resubmitted; an approved application remains approved.
+- Teacher applications are not auto-approved. The current client has no admin review screen yet, so submitted applications remain pending until an authorized review workflow is added.
+- Profile fields and teacher-application rows are protected by row-level security. Do not add client-side policies that let applicants update their own review status or review notes.
+
+## Current implementation boundary
+
+The Explore/Learn course cards remain sample content. Course detail pages, secure checkout, student enrolment, teacher earnings, wallet ledger, withdrawals, certificates, and administrator review tools are not yet connected. Do not represent demo course data or zero-valued counters as live records.
