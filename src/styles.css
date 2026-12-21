@@ -619,3 +619,64 @@
   font-size: 9px;
   font-weight: 600;
 }
+
+
+/* Editable profile and teacher application */
+.profile-section { max-width: 860px; margin: 0 auto; }
+.profile-card-editable { gap: 18px; }
+.profile-avatar-large { width: 76px; height: 76px; flex: 0 0 76px; overflow: hidden; }
+.profile-avatar-large img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.profile-card-editable h2 { font: 600 25px 'Playfair Display'; margin: 6px 0; }
+.profile-card-editable small { display: inline-block; color: var(--muted); margin-top: 7px; font-size: 11px; }
+.profile-edit-form, .teacher-application-form {
+  display: grid; gap: 15px; padding: 24px; border: 1px solid var(--line);
+  border-radius: 16px; background: #fff; margin: 24px 0;
+}
+.profile-form-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.profile-form-heading h2 { margin:0 0 6px; font:600 23px 'Playfair Display'; }
+.profile-form-heading p, .teacher-panel-heading p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+.profile-private-label { white-space:nowrap; padding:7px 10px; border-radius:20px; background:#f4f1e9; color:#80652d; font-size:9px; font-weight:800; }
+.profile-edit-form label, .teacher-application-form label { display:grid; gap:7px; color:#34415a; font-size:12px; font-weight:700; }
+.profile-edit-form input, .profile-edit-form textarea, .teacher-application-form input, .teacher-application-form textarea {
+  width:100%; padding:12px 13px; border:1px solid #dfe3ea; border-radius:9px;
+  outline:none; color:var(--navy); background:#fff; font:500 13px 'DM Sans',sans-serif;
+}
+.profile-edit-form input:focus, .profile-edit-form textarea:focus, .teacher-application-form input:focus, .teacher-application-form textarea:focus {
+  border-color:#c49a43; box-shadow:0 0 0 3px #d9ad5525;
+}
+.profile-edit-form label small, .teacher-application-form label small { color:var(--muted); font-size:10px; font-weight:400; }
+.profile-edit-form input[type=file] { padding:9px; background:#fafbfc; }
+.form-error, .form-success { padding:11px 13px; border-radius:9px; font-size:12px; line-height:1.5; margin:0; }
+.form-error { color:#a33a32; background:#fff1f0; }
+.form-success { color:#276448; background:#eaf7ef; }
+.teacher-application-panel { margin:32px 0; padding:26px; border:1px solid var(--line); border-radius:18px; background:#fff; }
+.teacher-panel-heading { display:flex; align-items:flex-start; gap:16px; margin-bottom:18px; }
+.teacher-panel-heading .create-icon { flex:0 0 48px; margin-bottom:0; }
+.teacher-panel-heading h2 { margin:4px 0 8px; font:600 24px 'Playfair Display'; color:var(--navy); }
+.teacher-panel-heading p { max-width:600px; }
+.teacher-application-form { padding:0; border:0; margin:20px 0 0; }
+.teacher-application-form .button { justify-self:start; color:var(--navy); }
+.application-status { display:grid; gap:7px; padding:15px 17px; border-radius:11px; font-size:12px; line-height:1.55; margin:16px 0; }
+.application-status b { font-size:13px; }
+.application-status span, .application-status small { color:inherit; opacity:.82; }
+.application-status.pending { color:#795619; background:#fff6df; }
+.application-status.approved { color:#276448; background:#eaf7ef; }
+.application-status.rejected { color:#963c34; background:#fff0ed; }
+.application-disclaimer { margin:15px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.profile-section-heading { display:flex; align-items:center; justify-content:space-between; gap:15px; margin:30px 0 12px; }
+.profile-section-heading h2 { margin:0; font:600 22px 'Playfair Display'; }
+.profile-section-heading>span { color:var(--muted); font-size:11px; }
+.profile-section-heading .text-link { font-size:11px; }
+.profile-application-empty { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px; border:1px dashed #d9deea; border-radius:12px; }
+.profile-application-empty p { margin:0; color:var(--muted); font-size:12px; }
+.profile-signout { margin-top:28px; }
+@media(max-width:620px) {
+  .profile-edit-form, .teacher-application-panel { padding:17px; }
+  .profile-form-heading { display:grid; }
+  .profile-private-label { justify-self:start; }
+  .teacher-panel-heading { gap:11px; }
+  .teacher-panel-heading h2 { font-size:20px; }
+  .profile-section-heading { align-items:flex-start; }
+  .profile-section-heading h2 { font-size:20px; }
+  .profile-application-empty { align-items:flex-start; flex-direction:column; }
+}
