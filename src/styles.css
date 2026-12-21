@@ -1268,3 +1268,5 @@ button, .button { font-size: 17px; }
  .live-end-button{padding:12px 15px;font-size:11px}
  .live-call-footnote{font-size:9px;text-align:center}
 }
+
+.live-attendance-note{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#55785f;background:#eff6ef;border:1px solid #dcebdd;border-radius:8px;padding:8px 10px;font-size:10px;margin-top:12px!important}
