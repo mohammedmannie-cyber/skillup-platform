@@ -49,6 +49,7 @@ type TeacherApplication = {
   user_id: string;
   expertise: string;
   experience: string;
+  motivation: string;
   portfolio_url: string | null;
   status: "pending" | "approved" | "rejected";
   review_note: string | null;
@@ -106,7 +107,9 @@ export default function App() {
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likePending, setLikePending] = useState<string[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileEditing, setProfileEditing] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
+  const profileSavedRef = useRef<{ name: string; bio: string; country: string; avatarUrl: string } | null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [profileCountry, setProfileCountry] = useState("");
@@ -119,7 +122,9 @@ export default function App() {
   const [teacherApplicationSending, setTeacherApplicationSending] = useState(false);
   const [teacherExpertise, setTeacherExpertise] = useState("");
   const [teacherExperience, setTeacherExperience] = useState("");
+  const [teacherMotivation, setTeacherMotivation] = useState("");
   const [teacherPortfolio, setTeacherPortfolio] = useState("");
+  const [courseCategory, setCourseCategory] = useState("All");
   const [teacherApplicationError, setTeacherApplicationError] = useState("");
   const [teacherApplicationSuccess, setTeacherApplicationSuccess] = useState("");
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -211,6 +216,8 @@ export default function App() {
       setProfileBio("");
       setProfileCountry("");
       setProfileAvatarUrl("");
+      profileSavedRef.current = null;
+      setProfileEditing(false);
       setSelectedAvatar(null);
       setTeacherApplication(null);
       return;
@@ -232,7 +239,7 @@ export default function App() {
           .maybeSingle(),
         client
           .from("teacher_applications")
-          .select("id,user_id,expertise,experience,portfolio_url,status,review_note,reviewed_at,created_at")
+          .select("id,user_id,expertise,experience,motivation,portfolio_url,status,review_note,reviewed_at,created_at")
           .eq("user_id", authUser.id)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -245,10 +252,17 @@ export default function App() {
         setProfileError(profileResult.error.message);
       } else {
         const record = profileResult.data as ProfileRecord | null;
-        setProfileName(record?.full_name || authUser.user_metadata?.full_name || authUser.user_metadata?.name || "");
-        setProfileBio(record?.bio ?? "");
-        setProfileCountry(record?.country ?? "");
-        setProfileAvatarUrl(record?.avatar_url ?? "");
+        const nextProfile = {
+          name: record?.full_name || authUser.user_metadata?.full_name || authUser.user_metadata?.name || "",
+          bio: record?.bio ?? "",
+          country: record?.country ?? "",
+          avatarUrl: record?.avatar_url ?? "",
+        };
+        setProfileName(nextProfile.name);
+        setProfileBio(nextProfile.bio);
+        setProfileCountry(nextProfile.country);
+        setProfileAvatarUrl(nextProfile.avatarUrl);
+        profileSavedRef.current = nextProfile;
       }
 
       if (applicationResult.error) {
@@ -325,7 +339,8 @@ export default function App() {
     const client = supabase;
     let active = true;
     const videoIds = videos.map((video) => video.id);
-    const creatorIds = [...new Set(videos.map((video) => video.user_id).filter((id) => id !== authUser.id))];
+    const creatorIds = [...new Set(videos.map((video) => video.user_id))];
+    if (!creatorIds.includes(authUser.id)) creatorIds.push(authUser.id);
 
     const loadSocialState = async () => {
       const [likesResult, commentsResult, savesResult, followsResult, followerCountsResult] = await Promise.all([
@@ -642,6 +657,13 @@ export default function App() {
 
       setProfileAvatarUrl(avatarUrl);
       setSelectedAvatar(null);
+      profileSavedRef.current = {
+        name: fullName,
+        bio: profileBio.trim(),
+        country: profileCountry.trim(),
+        avatarUrl,
+      };
+      setProfileEditing(false);
       setProfileSuccess("Your profile has been saved.");
       setProfileError("");
       if (uploadedAvatarPath && profileAvatarUrl) {
@@ -667,6 +689,19 @@ export default function App() {
     }
   };
 
+  const handleCancelProfileEdit = () => {
+    const saved = profileSavedRef.current;
+    if (saved) {
+      setProfileName(saved.name);
+      setProfileBio(saved.bio);
+      setProfileCountry(saved.country);
+      setProfileAvatarUrl(saved.avatarUrl);
+    }
+    setSelectedAvatar(null);
+    setProfileError("");
+    setProfileEditing(false);
+  };
+
   const handleTeacherApplicationSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) {
@@ -675,6 +710,7 @@ export default function App() {
     }
     const expertise = teacherExpertise.trim();
     const experience = teacherExperience.trim();
+    const motivation = teacherMotivation.trim();
     const portfolio = teacherPortfolio.trim();
 
     if (expertise.length < 2 || expertise.length > 120) {
@@ -683,6 +719,10 @@ export default function App() {
     }
     if (experience.length > 2000) {
       setTeacherApplicationError("Please keep your experience within 2,000 characters.");
+      return;
+    }
+    if (motivation.length > 1500) {
+      setTeacherApplicationError("Please keep your reason within 1,500 characters.");
       return;
     }
     if (portfolio && !/^https?:\/\//i.test(portfolio)) {
@@ -703,6 +743,7 @@ export default function App() {
           user_id: actor.id,
           expertise,
           experience,
+          motivation,
           portfolio_url: portfolio || null,
         })
         .select("id,user_id,expertise,experience,portfolio_url,status,review_note,reviewed_at,created_at")
@@ -712,6 +753,7 @@ export default function App() {
       setTeacherApplication(data as TeacherApplication);
       setTeacherExpertise("");
       setTeacherExperience("");
+      setTeacherMotivation("");
       setTeacherPortfolio("");
       setTeacherApplicationSuccess("Your teacher application has been submitted for review.");
     } catch (error) {
@@ -1188,11 +1230,45 @@ export default function App() {
           </div>
         </section>}
 
-        {active === "Explore" && <section className="page-section">
-          <span className="eyebrow">FIND YOUR NEXT SKILL</span><h1 className="page-title">Explore <em>what's possible.</em></h1>
-          <div className="search-box"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search skills, courses or teachers..."/></div>
-          <div className="chips"><span>All skills</span><span>Business</span><span>Technology</span><span>Design</span><span>Languages</span><span>Marketing</span></div>
-          <h2>Popular courses</h2><div className="course-grid">{courses.filter(c => (c.title + c.category + c.teacher).toLowerCase().includes(query.toLowerCase())).map(course => <article className="course-card" key={course.title}><div className="course-art lavender"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Course details and checkout will be connected to the course backend.")}>View course</button></div></div></article>)}</div>
+        {active === "Explore" && <section className="page-section explore-page">
+          <div className="explore-title-row">
+            <div><span className="eyebrow">FIND YOUR NEXT SKILL</span><h1 className="page-title">Explore Courses</h1></div>
+            <div className="explore-search-icon"><Search size={22}/></div>
+          </div>
+          <div className="search-box"><Search size={19}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search courses, skills or teachers…"/></div>
+          <div className="chips explore-chips" role="group" aria-label="Filter courses by category">
+            {["All", "Technology", "Business", "Construction", "Design", "Languages", "Marketing"].map(category => (
+              <button type="button" key={category} className={courseCategory === category ? "chip-active" : ""} onClick={() => setCourseCategory(category)}>{category}</button>
+            ))}
+          </div>
+          <div className="explore-hero">
+            <div>
+              <span className="eyebrow">LEARN. SHARE. GROW.</span>
+              <h2>Learn new skills.<br/>Build your future.</h2>
+              <p>Practical knowledge from people who know their craft.</p>
+              <button type="button" className="button gold-button" onClick={() => { setCourseCategory("All"); document.getElementById("popular-courses")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>Explore now <ChevronRight size={18}/></button>
+            </div>
+            <div className="explore-hero-art" aria-hidden="true"><GraduationCap size={88}/><BookOpen size={34}/></div>
+          </div>
+          <div className="explore-section-heading" id="popular-courses"><h2>Popular courses</h2><span>Course previews</span></div>
+          <div className="course-grid explore-course-grid">
+            {courses.filter(course =>
+              (courseCategory === "All" || course.category.toLowerCase() === courseCategory.toLowerCase()) &&
+              (course.title + course.category + course.teacher).toLowerCase().includes(query.toLowerCase())
+            ).map(course => (
+              <article className="course-card" key={course.title}>
+                <div className="course-art lavender"><span>{course.category}</span><BookOpen size={48}/><small>{course.duration}</small></div>
+                <div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p>
+                  <div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Course details and secure checkout are not connected yet. This is a course preview.")}>View course</button></div>
+                </div>
+              </article>
+            ))}
+            {courses.filter(course =>
+              (courseCategory === "All" || course.category.toLowerCase() === courseCategory.toLowerCase()) &&
+              (course.title + course.category + course.teacher).toLowerCase().includes(query.toLowerCase())
+            ).length === 0 && <p className="notice explore-no-results">No preview courses match this filter yet. New published courses will appear here.</p>}
+          </div>
+          <p className="explore-demo-note">These are preview listings while the live course catalogue is being connected.</p>
         </section>}
 
         {active === "Create" && <section className="page-section create-panel">
@@ -1278,6 +1354,9 @@ export default function App() {
                 <label htmlFor="teacher-experience">Your teaching or practical experience
                   <textarea id="teacher-experience" value={teacherExperience} onChange={event => setTeacherExperience(event.target.value)} maxLength={2000} rows={4} placeholder="Describe your experience, projects or qualifications…" disabled={teacherApplicationSending}/>
                 </label>
+                <label htmlFor="teacher-motivation">Why do you want to teach on SKILLUP?
+                  <textarea id="teacher-motivation" value={teacherMotivation} onChange={event => setTeacherMotivation(event.target.value)} maxLength={1500} rows={4} placeholder="Tell us why you want to share your knowledge with learners…" disabled={teacherApplicationSending}/>
+                </label>
                 <label htmlFor="teacher-portfolio">Portfolio or website (optional)
                   <input id="teacher-portfolio" type="url" value={teacherPortfolio} onChange={event => setTeacherPortfolio(event.target.value)} maxLength={400} placeholder="https://…" disabled={teacherApplicationSending}/>
                 </label>
@@ -1297,67 +1376,75 @@ export default function App() {
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
         {active === "Profile" && <section className="page-section profile-section">
-          <span className="eyebrow">YOUR SKILLUP PROFILE</span>
-          <h1 className="page-title">Your learning <em>identity.</em></h1>
-
+          <div className="profile-page-heading"><div><span className="eyebrow">YOUR SKILLUP ACCOUNT</span><h1>Profile</h1></div></div>
           {profileLoading ? <p className="notice">Loading your profile…</p> : (
             <>
               <div className="profile-card profile-card-editable">
                 <div className="profile-avatar profile-avatar-large">
-                  {profileAvatarUrl
-                    ? <img src={profileAvatarUrl} alt="Your profile" />
-                    : <span>{(profileName || signedInEmail || "S").slice(0,1).toUpperCase()}</span>}
+                  {profileAvatarUrl ? <img src={profileAvatarUrl} alt="Your profile" /> : <span>{(profileName || signedInEmail || "S").slice(0,1).toUpperCase()}</span>}
                 </div>
-                <div>
-                  <span className="eyebrow">YOUR ACCOUNT</span>
+                <div className="profile-identity">
                   <h2>{profileName || "SKILLUP Member"}</h2>
-                  <p>{signedInEmail || "Your SKILLUP account"}</p>
+                  <p>{teacherApplication?.status === "approved" ? "Verified teacher on SKILLUP" : "Learner on SKILLUP"}</p>
                   {profileCountry && <small>{profileCountry}</small>}
+                </div>
+                <div className="profile-main-actions">
+                  <button type="button" className="button gold-button" onClick={() => { setProfileEditing(true); setProfileError(""); setProfileSuccess(""); }}>Edit profile</button>
+                  <button type="button" className="button profile-outline-button" onClick={() => setActive("Create")}>Become a teacher</button>
                 </div>
               </div>
 
-              <form className="profile-edit-form" onSubmit={handleSaveProfile}>
-                <div className="profile-form-heading">
-                  <div>
-                    <h2>Edit profile</h2>
-                    <p>Update the details learners see when they visit your profile.</p>
+              {profileEditing && (
+                <form className="profile-edit-form" onSubmit={handleSaveProfile}>
+                  <div className="profile-form-heading">
+                    <div><h2>Edit profile</h2><p>Update the details learners see on your profile.</p></div>
+                    <span className="profile-private-label">Private account details</span>
                   </div>
-                  <span className="profile-private-label">Private account details</span>
-                </div>
-                <label htmlFor="profile-photo">Profile photo
-                  <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} disabled={profileSaving}/>
-                  <small>JPG, PNG or WebP. Maximum 5 MB.</small>
-                </label>
-                {selectedAvatar && <p className="selected-video-name">New photo: {selectedAvatar.name}</p>}
-                <label htmlFor="profile-name">Full name
-                  <input id="profile-name" value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={80} required disabled={profileSaving}/>
-                </label>
-                <label htmlFor="profile-bio">About you
-                  <textarea id="profile-bio" value={profileBio} onChange={event => setProfileBio(event.target.value)} maxLength={500} rows={4} placeholder="Tell learners about your interests and skills…" disabled={profileSaving}/>
-                  <small>{profileBio.length}/500 characters</small>
-                </label>
-                <label htmlFor="profile-country">Country
-                  <input id="profile-country" value={profileCountry} onChange={event => setProfileCountry(event.target.value)} maxLength={100} placeholder="For example: Senegal" disabled={profileSaving}/>
-                </label>
-                {profileError && <p className="form-error" role="alert">{profileError}</p>}
-                {profileSuccess && <p className="form-success" role="status">{profileSuccess}</p>}
-                <button className="button gold-button" type="submit" disabled={profileSaving || profileName.trim().length < 2}>
-                  {profileSaving ? "Saving profile…" : "Save profile"}
-                </button>
-              </form>
+                  <label htmlFor="profile-photo">Profile photo
+                    <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} disabled={profileSaving}/>
+                    <small>JPG, PNG or WebP. Maximum 5 MB.</small>
+                  </label>
+                  {selectedAvatar && <p className="selected-video-name">New photo: {selectedAvatar.name}</p>}
+                  <label htmlFor="profile-name">Full name
+                    <input id="profile-name" value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={80} required disabled={profileSaving}/>
+                  </label>
+                  <label htmlFor="profile-bio">About you
+                    <textarea id="profile-bio" value={profileBio} onChange={event => setProfileBio(event.target.value)} maxLength={500} rows={4} placeholder="Tell learners about your interests and skills…" disabled={profileSaving}/>
+                    <small>{profileBio.length}/500 characters</small>
+                  </label>
+                  <label htmlFor="profile-country">Country
+                    <input id="profile-country" value={profileCountry} onChange={event => setProfileCountry(event.target.value)} maxLength={100} placeholder="For example: Senegal" disabled={profileSaving}/>
+                  </label>
+                  {profileError && <p className="form-error" role="alert">{profileError}</p>}
+                  <div className="profile-edit-actions">
+                    <button type="button" className="button profile-cancel-button" onClick={handleCancelProfileEdit} disabled={profileSaving}>Cancel</button>
+                    <button className="button gold-button" type="submit" disabled={profileSaving || profileName.trim().length < 2}>{profileSaving ? "Saving…" : "Save profile"}</button>
+                  </div>
+                </form>
+              )}
+              {profileSuccess && !profileEditing && <p className="form-success profile-save-confirmation" role="status">{profileSuccess}</p>}
             </>
           )}
 
-          <div className="profile-stats">
+          <div className="profile-stats profile-stats-base44">
             <div><b>{myVideos.length}</b><span>Videos</span></div>
-            <div><b>{following.length}</b><span>Following</span></div>
-            <div><b>{liked.length}</b><span>Likes</span></div>
+            <div><b>{followCounts[authUser.id] ?? 0}</b><span>Followers</span></div>
+            <div><b>{myVideos.reduce((total, video) => total + (likeCounts[video.id] ?? 0), 0)}</b><span>Likes</span></div>
           </div>
-          <button className="small-button profile-upload-button" onClick={() => setActive("Create")}><Plus size={16}/> Upload a video</button>
+          <p className="profile-bio-preview">{profileBio || "Add a short bio so learners know what you teach."}</p>
+
+          <div className="profile-section-heading"><h2>My videos</h2><button className="text-link" onClick={() => setActive("Create")}><Plus size={16}/> Upload a lesson</button></div>
+          {myVideos.length === 0 ? (
+            <div className="profile-empty-panel"><p>You have not shared a lesson yet.</p><button className="button gold-button" onClick={() => setActive("Create")}>Upload a lesson</button></div>
+          ) : (
+            <div className="my-video-list">{myVideos.map(video => (
+              <div className="my-video-row" key={video.id}><Video size={20}/><span>{video.title}</span><small>{new Date(video.created_at).toLocaleDateString()}</small></div>
+            ))}</div>
+          )}
 
           <div className="profile-section-heading">
             <h2>Teacher application</h2>
-            <button className="text-link" onClick={() => setActive("Create")}>Open application <ChevronRight size={16}/></button>
+            {teacherApplication?.status !== "pending" && teacherApplication?.status !== "approved" && <button className="text-link" onClick={() => setActive("Create")}>Apply now <ChevronRight size={16}/></button>}
           </div>
           {teacherApplicationLoading ? <p className="notice">Checking teacher application…</p> : teacherApplication ? (
             <div className={`application-status ${teacherApplication.status}`}>
@@ -1365,47 +1452,15 @@ export default function App() {
               <span>{teacherApplication.review_note || (teacherApplication.status === "pending" ? "Your application has been received and is awaiting review." : teacherApplication.status === "approved" ? "Your teacher application has been approved." : "You can submit a new application from Create.")}</span>
               <small>Last submitted {new Date(teacherApplication.created_at).toLocaleDateString()}</small>
             </div>
-          ) : (
-            <div className="profile-application-empty">
-              <p>You have not submitted a teacher application yet.</p>
-              <button className="small-button" onClick={() => setActive("Create")}>Apply to teach</button>
-            </div>
-          )}
+          ) : <div className="profile-application-empty"><p>You have not submitted a teacher application yet.</p><button className="small-button" onClick={() => setActive("Create")}>Apply to teach</button></div>}
 
-          <div className="profile-section-heading">
-            <h2>Saved videos</h2>
-            <span>{savedVideos.length} saved</span>
-          </div>
+          <div className="profile-section-heading"><h2>Saved videos</h2><span>{savedVideos.length} saved</span></div>
           {savedVideos.length === 0 ? <p className="notice">Videos you save from the feed will appear here.</p> : (
-            <div className="my-video-list">
-              {savedVideos.map(video => (
-                <div className="my-video-row" key={video.id}>
-                  <Bookmark size={18}/>
-                  <span>{video.title}</span>
-                  <small>{video.creator_name}</small>
-                </div>
-              ))}
-            </div>
+            <div className="my-video-list">{savedVideos.map(video => (
+              <div className="my-video-row" key={video.id}><Bookmark size={20}/><span>{video.title}</span><small>{video.creator_name}</small></div>
+            ))}</div>
           )}
-
-          <div className="profile-section-heading">
-            <h2>My videos</h2>
-            <span>{myVideos.length} published</span>
-          </div>
-          {myVideos.length === 0 ? <p className="notice">Your uploaded videos will appear here.</p> : (
-            <div className="my-video-list">
-              {myVideos.map(video => (
-                <div className="my-video-row" key={video.id}>
-                  <Video size={18}/>
-                  <span>{video.title}</span>
-                  <small>{new Date(video.created_at).toLocaleDateString()}</small>
-                </div>
-              ))}
-            </div>
-          )}
-
           <button className="small-button profile-signout" onClick={handleSignOut}>Sign out</button>
-          <p className="notice">Your profile details and applications are private to your account. Your videos remain in the SKILLUP community feed.</p>
         </section>}
       </main>
 
