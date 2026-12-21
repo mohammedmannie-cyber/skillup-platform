@@ -243,7 +243,7 @@ export default function App() {
     setVideoUploadError("");
     if (!file) return;
     if (file.size > MAX_VIDEO_SIZE_BYTES) {
-      setVideoUploadError("This video is larger than 200 MB. Please choose a smaller file.");
+      setVideoUploadError("This video is larger than 50 MB. Please choose a smaller file.");
       setSelectedVideo(null);
       event.currentTarget.value = "";
       return;
@@ -506,7 +506,7 @@ export default function App() {
           <div className="video-upload-panel">
             <div className="create-icon"><Video/></div>
             <h2>Upload a skill video</h2>
-            <p>Choose an MP4, WebM or MOV file. Large videos upload in resumable chunks, with progress shown below. Maximum size: 200 MB. MP4 (H.264 video and AAC audio) is recommended.</p>
+            <p>Choose an MP4, WebM or MOV file. Large videos upload in resumable chunks, with progress shown below. Maximum size: 50 MB on the current Supabase Free plan. MP4 (H.264 video and AAC audio) is recommended.</p>
             <form className="video-upload-form" onSubmit={handleVideoUpload}>
               <label htmlFor="skill-video-file">Video file
                 <input
