@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Play, Plus, Search, Settings, Share2,
@@ -21,6 +22,13 @@ const courses = [
 
 export default function App() {
   const [started, setStarted] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [signedInEmail, setSignedInEmail] = useState("");
   const [active, setActive] = useState<Tab>("Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -29,6 +37,55 @@ export default function App() {
   const [following, setFollowing] = useState<string[]>([]);
   const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        setSignedInEmail(data.session.user.email ?? "");
+        setStarted(true);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedInEmail(session?.user.email ?? "");
+      if (session?.user) setStarted(true);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthError("");
+    if (!supabase) {
+      setAuthError("Authentication is not configured yet. Add the Supabase URL and anon key in Vercel environment variables.");
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email, password, options: { data: { display_name: displayName } }
+        });
+        if (error) throw error;
+        if (data.session) {
+          setSignedInEmail(data.user?.email ?? email);
+          setStarted(true);
+        } else {
+          setAuthError("Check your email to confirm your account, then log in.");
+          setAuthMode("login");
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        setSignedInEmail(data.user.email ?? email);
+        setStarted(true);
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Authentication failed. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   const nav = [
     { label: "Home" as Tab, icon: House },
@@ -41,7 +98,7 @@ export default function App() {
     setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
-  if (!started) return (
+  if (!started && !authMode) return (
     <main className="welcome-screen">
       <div className="welcome-brand">
         <div className="welcome-book">📖<span>★</span></div>
@@ -68,7 +125,7 @@ export default function App() {
         </nav>
         <div className="top-actions">
           <button className="icon-button" aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button>
-          <button className="avatar" onClick={() => setActive("Profile")}>M</button>
+          <button className="avatar" onClick={() => setActive("Profile")}>{signedInEmail ? signedInEmail.slice(0,1).toUpperCase() : "M"}</button>
           <button className="icon-button mobile-toggle" aria-label="Open menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
@@ -107,7 +164,7 @@ export default function App() {
 
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
-        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>Welcome to SKILLUP</h1><p>Your profile, teaching journey and learning progress.</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><p className="notice">This preview is not connected to a real user account yet.</p></section>}
+        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>Welcome to SKILLUP</h1><p>{signedInEmail || "Your profile, teaching journey and learning progress."}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><p className="notice">This preview is not connected to a real user account yet.</p></section>}
       </main>
       {notice && <div className="toast-message" role="status">{notice}</div>}
       <footer><div className="footer-brand"><span className="brand-mark">S</span><b>SKILL<span className="gold">UP</span></b></div><span>Learn. Share. Grow.</span><span>© 2026 SKILLUP</span></footer>
