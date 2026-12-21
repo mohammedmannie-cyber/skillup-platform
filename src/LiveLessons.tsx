@@ -17,7 +17,10 @@ type LessonBooking = {
   status: "awaiting_payment" | "confirmed" | "cancelled" | "completed" | "no_show";
   payment_status: "not_required" | "pending" | "paid" | "cancelled" | "refund_requested" | "refunded";
   amount_cents: number; currency: string; payment_reference: string | null;
-  refund_reference: string | null; created_at: string;
+  refund_reference: string | null;
+  teacher_joined_at: string | null; learner_joined_at: string | null;
+  teacher_left_at: string | null; learner_left_at: string | null;
+  created_at: string;
 };
 type LiveLessonSettings = { id: boolean; platform_commission_bps: number | null };
 type Props = { client: SupabaseClient | null; user: User; isAdmin: boolean; isApprovedTeacher: boolean };
@@ -72,10 +75,9 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
       const [sessionResult, bookingResult, settingResult] = await Promise.all([
         client.from("live_lesson_sessions")
           .select("id,teacher_id,session_type,title,description,scheduled_start,duration_minutes,price_cents,currency,status,max_students,created_at")
-          .gte("scheduled_start", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
           .order("scheduled_start", { ascending: true }).limit(100),
         client.from("live_lesson_bookings")
-          .select("id,session_id,teacher_id,learner_id,status,payment_status,amount_cents,currency,payment_reference,refund_reference,created_at")
+          .select("id,session_id,teacher_id,learner_id,status,payment_status,amount_cents,currency,payment_reference,refund_reference,teacher_joined_at,learner_joined_at,teacher_left_at,learner_left_at,created_at")
           .order("created_at", { ascending: false }).limit(100),
         isAdmin
           ? client.from("live_lesson_settings").select("id,platform_commission_bps").eq("id", true).maybeSingle()
@@ -365,6 +367,7 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
                     {booking.payment_reference && <small>Reference submitted. Waiting for admin verification.</small>}
                   </div>
                 )}
+                {(booking.teacher_joined_at || booking.learner_joined_at) && <p className="live-attendance-note"><ShieldCheck size={14}/> Attendance — Teacher: {booking.teacher_joined_at ? "joined " + new Date(booking.teacher_joined_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "not joined"} · Student: {booking.learner_joined_at ? "joined " + new Date(booking.learner_joined_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "not joined"}</p>}
                 {booking.payment_status === "refund_requested" && <p className="live-refund-note">Refund requested. An administrator must verify the external refund before the slot becomes available again.</p>}
                 {booking.status === "confirmed" && session && !canJoin && (
                   <p className="live-form-hint">Join opens 15 minutes before the scheduled start: {joinOpensAt?.toLocaleString()}.</p>
@@ -546,6 +549,15 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
     await track.setEnabled(next);
     setCameraEnabled(next);
   };
+  const leaveCall = async () => {
+    if (!client) { onClose(); return; }
+    setFinishing(true);
+    const { error } = await client.rpc("leave_live_lesson", { p_booking_id: booking.id });
+    setFinishing(false);
+    if (error) { setCallError(error.message); return; }
+    onClose();
+  };
+
   const finishLesson = async () => {
     if (!client || !isTeacher) return;
     setFinishing(true); setCallError("");
@@ -558,7 +570,7 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
   return (
     <div className="live-call-room">
       <header className="live-call-header">
-        <button type="button" className="live-back-button" onClick={onClose}><ArrowLeft size={17}/> Back to lessons</button>
+        <button type="button" className="live-back-button" onClick={() => void leaveCall()} disabled={finishing}><ArrowLeft size={17}/> Back to lessons</button>
         <div><span className="eyebrow">SECURE LIVE CLASSROOM</span><h2>{sessionTitle}</h2></div>
         <span className="live-call-status"><span/> {callStatus}</span>
       </header>
@@ -583,7 +595,7 @@ function LiveCallRoom({ client, booking, sessionTitle, isTeacher, onClose }: Cal
         </button>
         {isTeacher
           ? <button type="button" className="live-end-button" onClick={() => void finishLesson()} disabled={finishing}><PhoneOff size={19}/>{finishing ? "Finishing…" : "Finish lesson"}</button>
-          : <button type="button" className="live-end-button" onClick={onClose}><PhoneOff size={19}/> Leave lesson</button>}
+          : <button type="button" className="live-end-button" onClick={() => void leaveCall()} disabled={finishing}><PhoneOff size={19}/> Leave lesson</button>}
       </div>
       <p className="live-call-footnote"><ShieldCheck size={14}/> Only the confirmed teacher and student can receive a joining token for this channel.</p>
     </div>
