@@ -215,7 +215,7 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
 
   const createCourse = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!client || !isApprovedTeacher) return;
+    if (!client || (!isApprovedTeacher && !isAdmin)) return;
     const price = Number(coursePrice);
     if (!Number.isFinite(price) || price < 0 || price > 100000) {
       setNotice("Enter a course price between $0 and $100,000.");
@@ -499,9 +499,9 @@ export default function EducationCenter({ mode, client, user, isAdmin, isApprove
   }
 
   if (mode === "studio") {
-    if (!isApprovedTeacher) {
+    if (!isApprovedTeacher && !isAdmin) {
       return <section className="edu-studio">
-        <div className="edu-studio-heading"><span className="eyebrow">TEACHER STUDIO</span><h2>Create structured courses</h2><p>Course publishing is available after your teacher application is approved.</p></div>
+        <div className="edu-studio-heading"><span className="eyebrow">TEACHER STUDIO</span><h2>Create structured courses</h2><p>Course publishing is available after teacher approval or for authorised administrators.</p></div>
         <div className="edu-info-panel"><LockKeyhole size={24}/><b>Teacher approval required</b><p>Submit your teacher application above. An administrator reviews it before you can publish courses.</p></div>
       </section>;
     }
