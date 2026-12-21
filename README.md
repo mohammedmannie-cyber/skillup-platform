@@ -71,4 +71,4 @@ The publishable key is intended for browser use. Never put a Supabase secret or 
 
 The database migration creates `public.profiles`, links each profile to `auth.users`, creates profiles on signup, and enables row-level security so signed-in users can read and update only their own profile. Database policies—not the UI route guard—are the final authority for data access.
 
-In the Supabase Dashboard, ensure Email provider is enabled, set the Site URL to the app's production URL, add the production and preview app URLs to the Redirect URLs allow-list, and enable leaked-password protection under Auth password security.
+In the Supabase Dashboard, ensure Email provider is enabled. Set the Site URL to `https://skillup-platform-roan.vercel.app` and add both `https://skillup-platform-roan.vercel.app/**` and `https://skillup-platform-git-feat-supabase-1f7037-mohammedmannie-cyber.vercel.app/**` to the Redirect URLs allow-list. Signup redirects to the origin the visitor is currently using. Also enable leaked-password protection under Auth password security.
