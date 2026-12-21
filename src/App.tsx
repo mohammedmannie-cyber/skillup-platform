@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
@@ -8,6 +9,14 @@ import {
 
 type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
 type VideoItem = { id: number; creator: string; skill: string; category: string; likes: number; tone: string };
+
+const TAB_ROUTES: Record<Tab, string> = {
+  Home: "/home", Explore: "/explore", Create: "/create", Learn: "/learn", Profile: "/profile",
+};
+const ROUTE_TABS: Record<string, Tab> = {
+  "/home": "Home", "/explore": "Explore", "/create": "Create", "/learn": "Learn", "/profile": "Profile",
+};
+const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
 const sampleVideos: VideoItem[] = [
   { id: 1, creator: "Aminata Creative", skill: "Three simple design principles every beginner should know", category: "DESIGN", likes: 1200, tone: "design" },
@@ -21,15 +30,18 @@ const courses = [
 ];
 
 export default function App() {
-  const [started, setStarted] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authMessage, setAuthMessage] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [signedInEmail, setSignedInEmail] = useState("");
-  const [active, setActive] = useState<Tab>("Home");
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const [active, setActiveState] = useState<Tab>(() => ROUTE_TABS[window.location.pathname] ?? "Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [liked, setLiked] = useState<number[]>([]);
@@ -38,24 +50,82 @@ export default function App() {
   const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
 
+  const navigate = (path: string, replace = false) => {
+    if (replace) window.history.replaceState({}, "", path);
+    else window.history.pushState({}, "", path);
+    setCurrentPath(path);
+  };
+
+  const setActive = (tab: Tab) => {
+    setActiveState(tab);
+    navigate(TAB_ROUTES[tab]);
+  };
+
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
+    let mounted = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      const nextUser = session?.user ?? null;
+      setAuthUser(nextUser);
+      setSignedInEmail(nextUser?.email ?? "");
+      setAuthReady(true);
+    });
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) {
-        setSignedInEmail(data.session.user.email ?? "");
-        setStarted(true);
-      }
+      if (!mounted) return;
+      const nextUser = data.session?.user ?? null;
+      setAuthUser(nextUser);
+      setSignedInEmail(nextUser?.email ?? "");
+      setAuthReady(true);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSignedInEmail(session?.user.email ?? "");
-      if (session?.user) setStarted(true);
-    });
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname;
+      setCurrentPath(path);
+      const tab = ROUTE_TABS[path];
+      if (tab) setActiveState(tab);
+      setAuthMode(path === "/signup" ? "signup" : path === "/login" ? "login" : null);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (authUser && (PUBLIC_PATHS.includes(currentPath) || !ROUTE_TABS[currentPath])) {
+      navigate("/home", true);
+      setActiveState("Home");
+      setAuthMode(null);
+      return;
+    }
+    if (!authUser && !PUBLIC_PATHS.includes(currentPath)) {
+      navigate("/login", true);
+      setAuthMode("login");
+      return;
+    }
+    if (!authUser) {
+      if (currentPath === "/signup") setAuthMode("signup");
+      else if (currentPath === "/login") setAuthMode("login");
+      else setAuthMode(null);
+    } else {
+      const tab = ROUTE_TABS[currentPath];
+      if (tab) setActiveState(tab);
+    }
+  }, [authReady, authUser, currentPath]);
 
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAuthError("");
+    setAuthMessage("");
     if (!supabase) {
       setAuthError("Authentication is not configured yet. Add the Supabase URL and anon key in Vercel environment variables.");
       return;
@@ -64,21 +134,22 @@ export default function App() {
     try {
       if (authMode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email, password, options: { data: { display_name: displayName } }
+          email, password, options: { data: { full_name: displayName } }
         });
         if (error) throw error;
         if (data.session) {
           setSignedInEmail(data.user?.email ?? email);
-          setStarted(true);
+          navigate("/home");
         } else {
-          setAuthError("Check your email to confirm your account, then log in.");
+          setAuthMessage("Your account was created. Check your email to confirm it, then log in.");
           setAuthMode("login");
+          navigate("/login");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         setSignedInEmail(data.user.email ?? email);
-        setStarted(true);
+        navigate("/home");
       }
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Authentication failed. Please try again.");
@@ -98,7 +169,24 @@ export default function App() {
     setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
-  if (!started && !authMode) return (
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      showNotice(error.message);
+      return;
+    }
+    setAuthMode(null);
+    navigate("/");
+  };
+
+  if (!authReady) return (
+    <main className="auth-screen">
+      <div className="auth-card"><div className="brand-mark auth-mark">S</div><h1>Checking your session</h1><p className="auth-intro">Securely connecting to SKILLUP…</p></div>
+    </main>
+  );
+
+  if (!authUser && currentPath === "/") return (
     <main className="welcome-screen">
       <div className="welcome-brand">
         <div className="welcome-book">📖<span>★</span></div>
@@ -108,9 +196,50 @@ export default function App() {
       </div>
       <div className="graduate-art"><div className="africa-glow">AFRICA</div><div className="graduate-emoji">🎓</div></div>
       <div className="welcome-actions">
-        <button onClick={() => setStarted(true)}>Get Started</button>
-        <button onClick={() => { setStarted(true); showNotice("Account sign-in will be connected in the backend stage."); }}>Log In</button>
+        <button onClick={() => { setAuthError(""); setAuthMessage(""); setAuthMode("signup"); navigate("/signup"); }}>Create account</button>
+        <button onClick={() => { setAuthError(""); setAuthMessage(""); setAuthMode("login"); navigate("/login"); }}>Log In</button>
       </div>
+    </main>
+  );
+
+  if (!authUser) return (
+    <main className="auth-screen">
+      <button className="auth-back" onClick={() => { setAuthMode(null); navigate("/"); }}>← Back</button>
+      <section className="auth-card">
+        <div className="brand-mark auth-mark">S</div>
+        <span className="eyebrow">LEARN. SHARE. GROW.</span>
+        <h1>{authMode === "signup" ? "Create your account" : "Welcome back"}</h1>
+        <p className="auth-intro">{authMode === "signup" ? "Join the SKILLUP learning community." : "Log in to continue learning and sharing."}</p>
+        {!isSupabaseConfigured && <p className="auth-warning">Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your app's environment variables.</p>}
+        {authMessage && <p className="auth-warning" role="status">{authMessage}</p>}
+        {authError && <p className="auth-error" role="alert">{authError}</p>}
+        <form onSubmit={submitAuth}>
+          {authMode === "signup" && (
+            <label htmlFor="display-name">Full name
+              <input id="display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} autoComplete="name" required />
+            </label>
+          )}
+          <label htmlFor="auth-email">Email address
+            <input id="auth-email" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required />
+          </label>
+          <label htmlFor="auth-password">Password
+            <input id="auth-password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={authMode === "signup" ? "new-password" : "current-password"} minLength={6} required />
+          </label>
+          <button className="auth-submit" type="submit" disabled={authBusy || !isSupabaseConfigured}>
+            {authBusy ? "Please wait…" : authMode === "signup" ? "Create account" : "Log In"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          {authMode === "signup" ? "Already have an account?" : "New to SKILLUP?"}
+          <button type="button" onClick={() => {
+            const nextMode = authMode === "signup" ? "login" : "signup";
+            setAuthError("");
+            setAuthMessage("");
+            setAuthMode(nextMode);
+            navigate(nextMode === "signup" ? "/signup" : "/login");
+          }}>{authMode === "signup" ? " Log in" : " Create account"}</button>
+        </p>
+      </section>
     </main>
   );
 
@@ -164,7 +293,7 @@ export default function App() {
 
         {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
 
-        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>Welcome to SKILLUP</h1><p>{signedInEmail || "Your profile, teaching journey and learning progress."}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><p className="notice">This preview is not connected to a real user account yet.</p></section>}
+        {active === "Profile" && <section className="page-section profile-section"><div className="profile-card"><div className="profile-avatar">M</div><div><span className="eyebrow">YOUR SKILLUP PROFILE</span><h1>{String(authUser.user_metadata.full_name || authUser.user_metadata.name || "Welcome to SKILLUP")}</h1><p>{signedInEmail || "Your SKILLUP account"}</p></div></div><div className="profile-stats"><div><b>0</b><span>Videos</span></div><div><b>{following.length}</b><span>Following</span></div><div><b>{liked.length}</b><span>Likes</span></div></div><div className="profile-links"><div><UserRound/> Account settings <ChevronRight/></div><div><Wallet/> Teacher earnings <ChevronRight/></div><div><Bookmark/> Saved videos ({saved.length}) <ChevronRight/></div><div><Settings/> Preferences <ChevronRight/></div></div><button className="small-button" onClick={handleSignOut}>Sign out</button><p className="notice">Your account is authenticated with Supabase. Protected SKILLUP pages require an active signed-in session.</p></section>}
       </main>
       {notice && <div className="toast-message" role="status">{notice}</div>}
       <footer><div className="footer-brand"><span className="brand-mark">S</span><b>SKILL<span className="gold">UP</span></b></div><span>Learn. Share. Grow.</span><span>© 2026 SKILLUP</span></footer>
