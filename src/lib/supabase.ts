@@ -5,6 +5,8 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string |
 const legacyAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const apiKey = publishableKey || legacyAnonKey;
 
+export const supabaseUrl = url ?? "";
+export const supabaseApiKey = apiKey ?? "";
 export const isSupabaseConfigured = Boolean(url && apiKey);
 export const supabase = isSupabaseConfigured
   ? createClient(url!, apiKey!, {
