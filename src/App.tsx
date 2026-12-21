@@ -108,6 +108,7 @@ export default function App() {
   const [likePending, setLikePending] = useState<string[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const profileSavedRef = useRef<{ name: string; bio: string; country: string; avatarUrl: string } | null>(null);
   const [profileName, setProfileName] = useState("");
@@ -1373,10 +1374,51 @@ export default function App() {
           </section>
         </section>}
 
-        {active === "Learn" && <section className="page-section"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h1 className="page-title">Keep moving <em>forward.</em></h1><div className="learning-summary"><div><BookOpen/><strong>0</strong><span>Courses enrolled</span></div><div><Wallet/><strong>$0</strong><span>Teacher earnings</span></div><div><Award/><strong>0</strong><span>Certificates</span></div></div><h2>Discover a course</h2><div className="course-grid">{courses.map(course => <article className="course-card" key={course.title}><div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div><div className="course-info"><h3>{course.title}</h3><p>By {course.teacher}</p><div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet.")}>Details</button></div></div></article>)}</div></section>}
+        {active === "Learn" && <section className="page-section learn-page">
+          <span className="eyebrow">YOUR LEARNING JOURNEY</span>
+          <h1 className="page-title">Keep moving <em>forward.</em></h1>
+          <div className="learning-summary">
+            <div><BookOpen/><strong>—</strong><span>Courses enrolled</span></div>
+            <div><Award/><strong>—</strong><span>Certificates earned</span></div>
+          </div>
+          <div className="learn-empty-panel">
+            <div className="learn-empty-icon"><GraduationCap size={38}/></div>
+            <h2>Your learning centre</h2>
+            <p>Your enrolled lessons, progress and certificates will appear here when course enrolment is connected.</p>
+            <button type="button" className="button gold-button" onClick={() => setActive("Explore")}>Browse courses</button>
+          </div>
+          <h2 className="learn-preview-heading">Course previews</h2>
+          <div className="course-grid">
+            {courses.map(course => <article className="course-card" key={course.title}>
+              <div className="course-art mint"><span>{course.category}</span><BookOpen size={42}/><small>{course.duration}</small></div>
+              <div className="course-info">
+                <h3>{course.title}</h3><p>By {course.teacher}</p>
+                <div className="course-bottom"><strong>{course.price}</strong><button className="small-button" onClick={() => showNotice("Enrollment and secure payment are not connected yet. These are preview courses.")}>Details</button></div>
+              </div>
+            </article>)}
+          </div>
+          <p className="explore-demo-note">These are examples, not published paid courses.</p>
+        </section>}
 
         {active === "Profile" && <section className="page-section profile-section">
-          <div className="profile-page-heading"><div><span className="eyebrow">YOUR SKILLUP ACCOUNT</span><h1>Profile</h1></div></div>
+          <div className="profile-page-heading">
+            <div><span className="eyebrow">YOUR SKILLUP ACCOUNT</span><h1>Profile</h1></div>
+            <button type="button" className="profile-wallet-trigger" aria-expanded={walletOpen} aria-controls="profile-wallet-panel" onClick={() => setWalletOpen(open => !open)}>
+              <Wallet size={22}/><span>Wallet</span>
+            </button>
+          </div>
+          {walletOpen && (
+            <section className="profile-wallet-panel" id="profile-wallet-panel" aria-label="SKILLUP Wallet">
+              <div className="profile-wallet-icon"><Wallet size={27}/></div>
+              <div className="profile-wallet-copy">
+                <span className="eyebrow">SKILLUP WALLET</span>
+                <h2>Teacher earnings and payouts</h2>
+                <p>Your wallet will show course earnings, available balance and withdrawal history after course payments and payout services are connected.</p>
+                <span className="wallet-not-active">Not activated yet</span>
+              </div>
+              <button type="button" className="profile-wallet-close" onClick={() => setWalletOpen(false)} aria-label="Close wallet panel"><X size={20}/></button>
+            </section>
+          )}
           {profileLoading ? <p className="notice">Loading your profile…</p> : (
             <>
               <div className="profile-card profile-card-editable">
