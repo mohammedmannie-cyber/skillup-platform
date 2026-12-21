@@ -98,9 +98,38 @@ In the Supabase Dashboard, ensure Email provider is enabled. Set the Site URL to
 - Profile photos accept JPG, PNG, or WebP up to 5 MB. The public avatar bucket serves direct image URLs; uploads, object listing, and deletion are scoped to the owner's UUID folder.
 - Teacher applications are stored in `public.teacher_applications`. Applicants can read only their own submissions and can submit an application for their own account.
 - Only one pending application is allowed per account. A rejected application can be resubmitted; an approved application remains approved.
-- Teacher applications are not auto-approved. The current client has no admin review screen yet, so submitted applications remain pending until an authorized review workflow is added.
-- Profile fields and teacher-application rows are protected by row-level security. Do not add client-side policies that let applicants update their own review status or review notes.
+- Teacher applications are reviewed in the private Admin dashboard. Applicants cannot change their own review status or review notes.
+- Profile fields and teacher-application rows are protected by row-level security. Admin access is based on trusted Supabase `app_metadata.role=admin`, not user-editable profile fields.
 
-## Current implementation boundary
+## Course marketplace and teaching studio
 
-The Explore/Learn course cards remain sample content. Course detail pages, secure checkout, student enrolment, teacher earnings, wallet ledger, withdrawals, certificates, and administrator review tools are not yet connected. Do not represent demo course data or zero-valued counters as live records.
+- Explore loads only courses with `status='published'` from `public.courses`; no sample/demo courses are shown as live listings.
+- Approved teachers can create course drafts, add structured text lessons and optional HTTPS video links, flag free preview lessons, and submit courses for admin review.
+- Admins can approve or reject courses. Rejection requires a review reason. Rejected courses can be edited and resubmitted by their teacher.
+- Lessons are readable by the teacher, admins, active enrollees, or non-enrolled visitors only when the published lesson is explicitly marked as a free preview.
+
+## Enrolment, progress and certificates
+
+- Learners can enrol directly in published free courses.
+- Paid course requests are recorded as `awaiting_payment_setup`; this does not charge a learner or unlock a course.
+- A paid course is unlocked only after an administrator verifies an external payment reference and records the order as paid. A database trigger then creates the enrolment and books the revenue split.
+- Learners can mark lessons complete. Database triggers issue one certificate after every lesson in an actively enrolled course has been completed.
+
+## Wallet and accounting boundary
+
+- The wallet reads a private ledger; it does not display simulated balances or test credits.
+- Confirmed course revenue is recorded once: 80% teacher share and 20% SKILLUP platform share, after verified payment confirmation.
+- Approved teachers can submit mobile-money or bank-transfer withdrawal requests. A database trigger checks the approved teacher status and available balance (including outstanding withdrawals). An admin must approve and later mark a payout as paid with a verified payout reference.
+- No payment gateway or payout provider is connected yet. The current order/payout approval screens support manual verification only; they do not accept cards or initiate transfers.
+
+## Admin dashboard
+
+- The private Admin dashboard is available to accounts whose signed Supabase app metadata includes `role=admin`.
+- It supports teacher application review, course publishing review, external payment verification, and teacher withdrawal review.
+- The founder account has been assigned the trusted admin role. Sign out and sign back in once for the updated role claim to appear in the app session.
+
+## Production boundary
+
+- The new course, enrolment, wallet and admin screens are on the `feat/skillup-course-platform-admin-wallet` preview branch.
+- Production branch and deployment remain unchanged. Do not merge or promote this branch until the preview has been checked on a signed-in device.
+- Remaining payment work is a real provider integration with verified webhooks, refunds and payout execution; manual admin references are only a temporary launch-preparation workflow.
