@@ -55,9 +55,18 @@ Deno.serve(async (request: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const supabaseKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
-    ?? Deno.env.get("SUPABASE_ANON_KEY")
-    ?? "";
+  let supabaseKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY")?.trim()
+    || Deno.env.get("SUPABASE_ANON_KEY")?.trim()
+    || "";
+  if (!supabaseKey) {
+    try {
+      const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}") as Record<string, unknown>;
+      const defaultKey = publishableKeys.default;
+      if (typeof defaultKey === "string") supabaseKey = defaultKey.trim();
+    } catch {
+      // Use the explicit unavailable response below; do not log environment values.
+    }
+  }
   if (!supabaseUrl || !supabaseKey) {
     return jsonResponse({ error: "SKILLUP authentication is temporarily unavailable." }, 503);
   }
