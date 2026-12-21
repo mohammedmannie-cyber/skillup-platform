@@ -607,3 +607,9 @@
   .tiktok-action svg { width: 27px; height: 27px; }
   .comments-sheet { height: min(80dvh,740px); border-radius: 16px 16px 0 0; }
 }
+
+.tiktok-follow-count {
+  color: rgba(255,255,255,.72);
+  font-size: 9px;
+  font-weight: 600;
+}
