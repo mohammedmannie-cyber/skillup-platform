@@ -388,6 +388,29 @@ export default function LiveLessons({ client, user, isAdmin, isApprovedTeacher }
       {isAdmin && (
         <section className="live-admin-panel">
           <div className="live-section-title"><div><span className="eyebrow">ADMIN CONTROL</span><h2>Live lesson oversight</h2></div><span className="live-approved"><ShieldCheck size={15}/> Admin</span></div>
+          <div className="live-admin-list">
+            <h3>Session moderation</h3>
+            {sessions.length ? sessions.map((session) => {
+              const booking = bookings.find((item) => item.session_id === session.id);
+              const canCancelSlot = session.status === "scheduled";
+              const canCancelBooking = Boolean(booking && (booking.status === "awaiting_payment" || booking.status === "confirmed"));
+              return (
+                <div className="live-admin-row" key={session.id}>
+                  <div>
+                    <b>{session.title}</b>
+                    <small>{formatDateTime(session.scheduled_start)} · Teacher {session.teacher_id.slice(0, 8)} · {session.status.replace(/_/g, " ")}</small>
+                    {booking && <small>Booking: {booking.status.replace(/_/g, " ")} · Payment: {booking.payment_status.replace(/_/g, " ")}</small>}
+                  </div>
+                  {canCancelSlot
+                    ? <button className="live-quiet-button" type="button" onClick={() => void cancelSlot(session)} disabled={busy}>Cancel unbooked slot</button>
+                    : canCancelBooking && booking
+                      ? <button className="live-quiet-button" type="button" onClick={() => void cancelBooking(booking)} disabled={busy}>Cancel booking / request refund</button>
+                      : <span className="live-muted">No moderation action available</span>}
+                </div>
+              );
+            }) : <p className="live-muted">No live lesson sessions are scheduled.</p>}
+          </div>
+
           <form className="live-commission-form" onSubmit={saveCommission}>
             <div><b>Live-session platform commission</b><p>This is independent of the 80/20 course split. It remains unset until you approve a live-lesson rate.</p></div>
             <label>Platform commission (%)
