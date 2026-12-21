@@ -134,7 +134,12 @@ export default function App() {
     try {
       if (authMode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email, password, options: { data: { full_name: displayName } }
+          email,
+          password,
+          options: {
+            data: { full_name: displayName },
+            emailRedirectTo: window.location.origin,
+          },
         });
         if (error) throw error;
         if (data.session) {
