@@ -119,3 +119,5 @@
 
 /* Comment feedback states */
 .comment-error{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px;padding:11px 13px;border:1px solid #f1b7b2;border-radius:9px;background:#fff0ef;color:#a32620;font-size:12px;line-height:1.45}.comment-error span{flex:1;min-width:0}.comment-error button{flex:0 0 auto;border:0;border-radius:7px;background:#b8322b;color:#fff;padding:8px 12px;font-weight:700;font-size:11px}.comment-success{margin:8px 10px;padding:9px 12px;border-radius:8px;background:#eaf7ef;color:#247345;font-size:12px;font-weight:700}.comment-compose button:disabled{opacity:.55;cursor:not-allowed}
+
+.auth-wait{padding:10px 12px;border-radius:9px;background:#fff7e5;color:#805d19;font-size:12px;line-height:1.5}
