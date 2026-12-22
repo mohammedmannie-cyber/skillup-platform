@@ -13,3 +13,78 @@
 
 /* Authentication screens */
 .auth-screen{min-height:100svh;background:radial-gradient(ellipse at 50% 15%,#203b70,#10234a 55%,#091832);padding:28px 18px;display:grid;place-items:center;color:#fff}.auth-back{position:absolute;top:24px;left:20px;border:0;background:transparent;color:#fff;font-size:15px}.auth-card{width:min(100%,440px);background:#fff;color:#142344;border-radius:22px;padding:34px 28px;box-shadow:0 25px 80px #0005}.auth-mark{width:52px;height:52px;font-size:30px;margin-bottom:22px}.auth-card h1{font:700 30px 'Playfair Display';margin:10px 0}.auth-intro{color:#7b8496}.auth-card form{display:grid;gap:16px;margin-top:25px}.auth-card label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#34415a}.auth-card input{width:100%;padding:13px 14px;border:1px solid #dfe3ea;border-radius:10px;outline:none;color:#17233e}.auth-card input:focus{border-color:#c49a43;box-shadow:0 0 0 3px #d9ad5525}.auth-submit{border:0;border-radius:10px;padding:15px;background:linear-gradient(100deg,#ffdc72,#e8ad20);color:#102044;font-weight:800;font-size:15px}.auth-submit:disabled{opacity:.6}.auth-error,.auth-warning{padding:11px 12px;border-radius:9px;background:#fff1f0;color:#a33a32;font-size:12px;line-height:1.5}.auth-warning{background:#fff7e5;color:#805d19}.auth-switch{text-align:center;margin:22px 0 0;font-size:12px;color:#68748a}.auth-switch button{border:0;background:none;color:#9b742d;font-weight:800}
+
+/* Video publishing and messaging */
+.home-upload-button{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 32px);max-width:520px;margin:16px auto 18px;padding:16px;border:0;border-radius:14px;background:linear-gradient(100deg,#ffdc72,#e8ad20);color:#102044;font-weight:800;font-size:16px;box-shadow:0 8px 24px #e8ad2030}
+.upload-screen,.messages-screen{max-width:760px;min-height:65vh;margin:0 auto;padding:34px 0 55px}
+.back-button{display:flex;align-items:center;gap:8px;border:0;background:none;color:#68748a;font-weight:700;padding:8px 0;margin-bottom:20px}
+.upload-heading p,.messages-heading p{color:var(--muted);line-height:1.65}
+.video-pick-panel{border:2px dashed #d8dce5;border-radius:20px;padding:48px 20px;text-align:center;background:#fafbfc;margin:26px 0}
+.upload-cloud{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;margin:0 auto 18px;background:#f4f1e9;color:#9a7634}
+.video-pick-panel h2{font:600 24px 'Playfair Display';color:var(--navy);margin-bottom:8px}
+.video-pick-panel p{font-size:12px;color:var(--muted)}
+.pick-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:25px}
+.pick-actions .outline-button{color:var(--navy);border-color:#dfe3ea}
+.upload-preview{border:1px solid var(--line);border-radius:17px;padding:15px;margin-top:22px}
+.preview-video-wrap{background:#08162f;border-radius:12px;overflow:hidden;max-height:480px}
+.preview-video-wrap video{display:block;width:100%;max-height:480px;object-fit:contain}
+.preview-file{display:flex;align-items:center;gap:9px;padding:14px 3px;color:#657087;font-size:12px}
+.preview-file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-file button,.chat-header button,.voice-preview button{border:0;background:none;color:#647087;padding:7px}
+.caption-label{display:grid;gap:8px;font-size:12px;font-weight:800;color:var(--navy);margin-top:12px}
+.caption-label input{border:1px solid #dfe3ea;border-radius:10px;padding:14px;outline:none;width:100%}
+.caption-label input:focus{border-color:#c49a43}
+.caption-count{display:block;text-align:right;color:var(--muted);font-size:10px;margin-top:6px}
+.post-video-button{width:100%;margin-top:18px}
+.upload-error,.upload-success{padding:12px 14px;border-radius:10px;font-size:12px;line-height:1.5;margin:15px 0}
+.upload-error{background:#fff0ef;color:#a33a32}
+.upload-success{display:flex;align-items:center;gap:9px;background:#eaf7ef;color:#247345}
+.messages-heading{margin-bottom:25px}
+.messages-empty{text-align:center;padding:48px 20px;border:1px dashed #dce1e9;border-radius:16px;color:var(--muted)}
+.messages-empty>div{font-size:42px;margin-bottom:12px}
+.messages-empty h2{font:600 23px 'Playfair Display';color:var(--navy)}
+.messages-empty p{font-size:12px;line-height:1.6;max-width:390px;margin:auto}
+.chat-list{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.chat-list-item{width:100%;display:flex;align-items:center;gap:13px;padding:16px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left}
+.chat-list-item:last-child{border-bottom:0}
+.chat-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;background:#f2ead9;color:#8d692c;font-weight:800}
+.chat-preview{display:grid;gap:5px;flex:1;min-width:0}
+.chat-preview b{font-size:13px;color:var(--navy)}
+.chat-preview small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-list-item time{font-size:10px;color:#8b94a4}
+.chat-screen{display:flex;flex-direction:column;height:calc(100svh - 150px);min-height:480px;padding:12px 0 18px}
+.chat-header{display:flex;align-items:center;gap:12px;padding:8px 0 16px;border-bottom:1px solid var(--line)}
+.chat-header button{display:grid;place-items:center}
+.chat-header b{font-size:14px;color:var(--navy)}
+.chat-messages{flex:1;overflow-y:auto;padding:18px 5px;display:flex;flex-direction:column;gap:12px}
+.message-bubble{max-width:min(82%,480px);padding:11px 13px;border-radius:14px;display:grid;gap:7px}
+.message-bubble p{margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-bubble time{font-size:9px;opacity:.7;justify-self:end}
+.message-bubble.mine{align-self:flex-end;background:#e9f0fc;color:#182a4a;border-bottom-right-radius:4px}
+.message-bubble.theirs{align-self:flex-start;background:#f3f4f7;color:#25334d;border-bottom-left-radius:4px}
+.message-bubble audio{max-width:100%;width:250px;height:38px}
+.chat-start-note{align-self:center;color:var(--muted);font-size:12px;margin:auto}
+.chat-compose{display:flex;align-items:center;gap:9px;border:1px solid #dfe3ea;border-radius:30px;padding:6px 8px;background:#fff}
+.chat-compose input{flex:1;min-width:0;border:0;outline:0;padding:9px 4px;color:var(--navy);font-size:13px}
+.mic-button,.send-message{width:39px;height:39px;flex:0 0 39px;border:0;border-radius:50%;display:grid;place-items:center;background:#f3f0e8;color:#8c692e;touch-action:none}
+.send-message{background:var(--navy);color:#fff}
+.send-message:disabled{opacity:.4}
+.mic-button.recording{background:#ffebe9;color:#c43c36}
+.hold-hint{display:block;text-align:center;color:#8a93a3;font-size:10px;margin-top:9px}
+.recording-panel{display:flex;align-items:center;gap:9px;padding:12px;margin:0 0 12px;background:#fff3f2;border-radius:12px;color:#9d3833}
+.recording-panel b,.recording-panel time{font-size:12px}
+.record-dot{width:9px;height:9px;border-radius:50%;background:#d83c36;animation:recordpulse 1s infinite}
+.waveform{display:flex;align-items:center;gap:3px;flex:1;justify-content:center;min-width:50px}
+.waveform i{width:3px;border-radius:5px;background:#d96b63;animation:wave 650ms ease-in-out infinite alternate}
+.waveform i:nth-child(2n){animation-delay:180ms}.waveform i:nth-child(3n){animation-delay:320ms}
+.recording-panel button{border:0;background:none;color:#9d3833;padding:5px}
+.recording-panel .stop-record{background:#d94841;color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.voice-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;background:#f5f6f8;border-radius:12px;margin-bottom:10px;font-size:11px}
+.voice-preview span{font-weight:700;flex:1}
+.voice-preview audio{width:180px;height:34px}
+.voice-preview button:last-child{border:0;border-radius:20px;background:var(--navy);color:white;padding:9px 14px}
+.voice-preview button:disabled{opacity:.5}
+.chat-error{margin:8px 0}
+@keyframes recordpulse{50%{opacity:.35;transform:scale(.8)}}
+@keyframes wave{to{transform:scaleY(.35)}}
+@media(max-width:620px){.upload-screen,.messages-screen{padding:25px 0 100px}.video-pick-panel{padding:36px 14px}.pick-actions{display:grid}.pick-actions .button{width:100%}.chat-screen{height:calc(100svh - 135px);padding-bottom:85px}.chat-messages{padding:14px 2px}.message-bubble audio{width:min(65vw,250px)}.recording-panel{gap:6px;padding:9px}.recording-panel b{font-size:11px}.voice-preview audio{width:145px}}
