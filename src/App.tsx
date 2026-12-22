@@ -243,7 +243,7 @@ export default function App() {
           {videos.map(video=><article className="feed-video" key={video.id}>
             <div className="feed-video-art">
               <video className="skillup-video-player" src={video.video_url} controls playsInline muted={!soundOn} preload="metadata"/>
-              <button className="sound-toggle" onClick={()=>setSoundOn(v=>!v)}>{soundOn?"Sound on":"Sound off"}</button>
+              <button className="sound-toggle" onClick={()=>{const enable=!soundOn;document.querySelectorAll<HTMLVideoElement>(".skillup-video-player").forEach(player=>{player.muted=!enable;if(enable)void player.play().catch(()=>{});});setSoundOn(enable);}}>{soundOn?"Sound on":"Tap for sound"}</button>
               <div className="feed-overlay"><b>{video.title}</b>{video.description&&<p>{video.description}</p>}<strong>@{video.creator_name||"Creator"}</strong></div>
             </div>
             <div className="feed-actions">
