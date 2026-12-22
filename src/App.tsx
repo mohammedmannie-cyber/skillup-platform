@@ -241,9 +241,29 @@ export default function App() {
       {menuOpen && <div className="mobile-menu">{nav.map(({label,icon:Icon}) => <button key={label} onClick={() => {setActive(label);setMenuOpen(false);}}><Icon size={18}/>{label}</button>)}</div>}
 
       <main className="main-content">
+
         {active === "Home" && <section className="feed-page">
-          <div className="feed-tabs"><button className="feed-tab-active">For You</button><button onClick={() => setActive("Profile")}>Following</button><button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button></div>
-          <p className="empty-state">The live Supabase feed is being connected. No sample videos are shown.</p>
+          <div className="feed-tabs"><button className="feed-tab-active">For You</button><button onClick={()=>setActive("Profile")}>Following</button><button aria-label="Search" onClick={()=>setActive("Explore")}><Search size={20}/></button></div>
+          {feedLoading && <p className="empty-state">Loading videos...</p>}
+          {!feedLoading && videos.length===0 && <p className="empty-state">No videos yet</p>}
+          {videos.map(video=><article className="feed-video" key={video.id}>
+            <div className="feed-video-art">
+              <video className="skillup-video-player" src={video.video_url} controls playsInline muted={!soundOn} preload="metadata"/>
+              <button className="sound-toggle" onClick={()=>setSoundOn(v=>!v)}>{soundOn?"Sound on":"Sound off"}</button>
+              <div className="feed-overlay"><b>{video.title}</b>{video.description&&<p>{video.description}</p>}<strong>@{video.creator_name||"Creator"}</strong></div>
+            </div>
+            <div className="feed-actions">
+              <button onClick={()=>void toggleLike(video.id)} aria-label="Like"><Heart fill={liked.includes(video.id)?"currentColor":"none"} color={liked.includes(video.id)?"#e53955":"currentColor"}/><small>{video.like_count}</small></button>
+              <button onClick={()=>{const open=openComments.includes(video.id);setOpenComments(old=>open?old.filter(x=>x!==video.id):[...old,video.id]);if(!open)void loadComments(video.id);}}><MessageCircle/><small>{video.comment_count} Comments</small></button>
+              <button onClick={()=>void toggleSave(video.id)}><Bookmark fill={saved.includes(video.id)?"currentColor":"none"}/><small>{saved.includes(video.id)?"Saved":"Save"}</small></button>
+            </div>
+            <div className="feed-follow"><b>{video.creator_name||"Creator"}</b>{video.user_id!==userId&&<button onClick={()=>void toggleFollow(video.user_id)}>{following.includes(video.user_id)?"✓ Following":"＋ Follow"}</button>}</div>
+            {openComments.includes(video.id)&&<div className="comments-panel">
+              {(commentRows[video.id]||[]).map((comment:any)=><div className="comment-row" key={comment.id}><b>{comment.display_name}</b><span>{comment.body}</span><small>{new Date(comment.created_at).toLocaleString()}</small></div>)}
+              {(commentRows[video.id]||[]).length===0&&<small>No comments yet.</small>}
+              <div className="comment-compose"><input value={commentDrafts[video.id]||""} onChange={e=>setCommentDrafts(old=>({...old,[video.id]:e.target.value}))} placeholder="Write a comment..." maxLength={500}/><button onClick={()=>void postComment(video.id)}>Post</button></div>
+            </div>}
+          </article>)}
         </section>}
         
         {active === "Explore" && <section className="page-section">
