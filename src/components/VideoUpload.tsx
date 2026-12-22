@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Camera, CheckCircle2, Film, Plus, UploadCloud, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -12,7 +12,7 @@ export default function VideoUpload({ userId, onBack, onPosted }: Props) {
   const [error, setError] = useState("");
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const previewUrl = file ? URL.createObjectURL(file) : "";
+  const previewUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
