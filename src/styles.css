@@ -316,3 +316,13 @@
  .group-chat-header .group-mobile-back{font-size:11px;padding:7px 8px}
  .group-mobile-members{font-size:11px;padding:8px 9px}
 }
+
+/* Study group voice messages and full-width conversation controls */
+.group-voice-player{display:block;width:min(100%,300px);min-width:220px;height:42px;margin-top:5px}
+.group-voice-preview{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 13px;background:#fff;border-top:1px solid #e6edf7;font-size:12px;color:#243550}
+.group-voice-preview audio{width:min(100%,220px);height:38px}
+.group-voice-preview button{border:0;border-radius:18px;padding:8px 12px;background:#eaf2ff;color:#1263d9;font-size:11px;font-weight:700}
+.group-recording-note{margin:0;padding:8px 14px;background:#fff3f2;color:#b43c35;font-size:12px}
+.group-chat-composer .group-mic-button{width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#eaf2ff;color:#1263d9}
+.group-chat-composer .group-mic-button.recording{background:#ffe9e7;color:#c43d35}
+@media(max-width:680px){.group-chat-workspace{height:calc(100dvh - 185px);min-height:620px;max-height:none}.group-chat-main{min-height:0}.group-chat-messages{min-height:0}.group-chat-composer{padding-bottom:calc(14px + env(safe-area-inset-bottom))}.group-voice-player{width:min(76vw,300px)}}
