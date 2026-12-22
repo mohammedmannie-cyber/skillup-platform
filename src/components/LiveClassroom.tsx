@@ -61,7 +61,18 @@ export default function LiveClassroom({userId}:Props){
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera and microphone access requires a supported browser and HTTPS.");
    const {data:tokenData,error:tokenError}=await supabase.functions.invoke("agora-token",{body:{bookingId:booking.id}});
-   if(tokenError)throw tokenError;
+   if(tokenError){
+    console.error("AGORA TOKEN EDGE ERROR:",tokenError);
+    let edgeMessage=tokenError.message||"The classroom service rejected the request.";
+    const responseContext=(tokenError as any).context;
+    if(responseContext&&typeof responseContext.json==="function"){
+     try{
+      const payload=await responseContext.json();
+      if(typeof payload?.error==="string")edgeMessage=payload.error;
+     }catch{/* Keep the SDK error message when the response is not JSON. */}
+    }
+    throw new Error(edgeMessage);
+   }
    if(!tokenData?.appId||!tokenData?.channel||!tokenData?.token||!tokenData?.uid)throw new Error(tokenData?.error||"Could not get secure classroom access.");
    const client=AgoraRTC.createClient({mode:"rtc",codec:"vp8"});clientRef.current=client;
    client.on("user-published",async(user:IAgoraRTCRemoteUser,mediaType)=>{
