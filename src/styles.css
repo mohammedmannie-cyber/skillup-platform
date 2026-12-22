@@ -88,3 +88,18 @@
 @keyframes recordpulse{50%{opacity:.35;transform:scale(.8)}}
 @keyframes wave{to{transform:scaleY(.35)}}
 @media(max-width:620px){.upload-screen,.messages-screen{padding:25px 0 100px}.video-pick-panel{padding:36px 14px}.pick-actions{display:grid}.pick-actions .button{width:100%}.chat-screen{height:calc(100svh - 135px);padding-bottom:85px}.chat-messages{padding:14px 2px}.message-bubble audio{width:min(65vw,250px)}.recording-panel{gap:6px;padding:9px}.recording-panel b{font-size:11px}.voice-preview audio{width:145px}}
+
+
+/* Profile video publishing and creator library */
+.profile-video-tools{margin:28px 0 30px}
+.profile-video-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.profile-video-heading h2{font:600 25px 'Playfair Display';color:var(--navy);margin:0}
+.profile-video-heading .button{font-size:12px;padding:11px 14px}
+.profile-empty-videos{padding:26px 18px;border:1px dashed #d8dce5;border-radius:14px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
+.profile-video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.profile-video-card{min-width:0;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff}
+.profile-video-card video{display:block;width:100%;aspect-ratio:9/12;max-height:360px;object-fit:contain;background:#07162f}
+.profile-video-card>div{padding:12px;display:grid;gap:6px}
+.profile-video-card b{font-size:12px;color:var(--navy);overflow-wrap:anywhere}
+.profile-video-card small{font-size:10px;color:var(--muted)}
+@media(max-width:620px){.profile-video-grid{grid-template-columns:1fr}.profile-video-card video{max-height:480px}.profile-video-heading h2{font-size:22px}}
