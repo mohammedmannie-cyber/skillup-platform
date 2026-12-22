@@ -84,10 +84,15 @@ export default function Messages({ userId }: Props) {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setError("Voice recording is not supported by this browser. Use HTTPS and a recent browser."); return; }
     try {
       setError(""); setRecordedBlob(null);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, sampleRate: 24000, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
       streamRef.current = stream;
       const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(t => MediaRecorder.isTypeSupported(t));
-      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      // Lower bitrate keeps voice clear while reducing mobile-data use in slower networks.
+      const recorderOptions: MediaRecorderOptions = { audioBitsPerSecond: 24000 };
+      if (mime) recorderOptions.mimeType = mime;
+      const recorder = new MediaRecorder(stream, recorderOptions);
       recorderRef.current = recorder; chunksRef.current = [];
       recorder.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data); };
       recorder.onstop = () => { const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" }); if (discardRecordingRef.current) { setRecordedBlob(null); discardRecordingRef.current = false; } else { setRecordedBlob(blob); } stream.getTracks().forEach(t => t.stop()); streamRef.current = null; };
@@ -107,11 +112,27 @@ export default function Messages({ userId }: Props) {
     const ext = recordedBlob.type.includes("mp4") ? "m4a" : recordedBlob.type.includes("ogg") ? "ogg" : "webm";
     const path = `${userId}/${crypto.randomUUID()}.${ext}`;
     try {
-      const { error: uploadError } = await supabase.storage.from("voice-messages").upload(path, recordedBlob, { contentType: recordedBlob.type || "audio/webm", upsert: false });
+      const { error: uploadError } = await supabase.storage.from("voice-messages").upload(path, recordedBlob, {
+        contentType: recordedBlob.type || "audio/webm",
+        cacheControl: "3600",
+        upsert: false
+      });
       if (uploadError) throw uploadError;
-      const { error: insertError } = await supabase.from("messages").insert({ sender_id: userId, receiver_id: activeChat.id, text: null, audio_url: path });
+      const { data: signed, error: signedError } = await supabase.storage.from("voice-messages").createSignedUrl(path, 3600);
+      if (signedError) {
+        await supabase.storage.from("voice-messages").remove([path]);
+        throw signedError;
+      }
+      const { data: inserted, error: insertError } = await supabase.from("messages").insert({
+        sender_id: userId, receiver_id: activeChat.id, text: null, audio_url: path
+      }).select("id,sender_id,receiver_id,text,audio_url,created_at").single();
       if (insertError) { await supabase.storage.from("voice-messages").remove([path]); throw insertError; }
-      setRecordedBlob(null); setSeconds(0); await loadMessages(activeChat); await loadChats();
+      // Show the sent voice note immediately; refresh the conversation list in the background.
+      if (inserted) setRows(current => [...current, { ...inserted, audioPlayback: signed.signedUrl }]);
+      setRecordedBlob(null);
+      setSeconds(0);
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }));
+      void loadChats();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send voice message."); }
     finally { setSending(false); }
   };
