@@ -40,7 +40,7 @@ export default function App(){
  ]);
  const count=(list:any[])=>list.reduce((o:any,r:any)=>(o[r.video_id]=(o[r.video_id]||0)+1,o),{});
  const lc=count(likes.data||[]),cc=count(comments.data||[]);
- setVideos(rows.map(x=>({...x,video_url:supabase.storage.from("skillup-videos").getPublicUrl(x.storage_path).data.publicUrl,like_count:lc[x.id]||0,comment_count:cc[x.id]||0})));
+ setVideos(rows.map(x=>({...x,video_url:supabase!.storage.from("skillup-videos").getPublicUrl(x.storage_path).data.publicUrl,like_count:lc[x.id]||0,comment_count:cc[x.id]||0})));
  setCourses(c.data||[]);setProfile(p.data||null);setProfileName(p.data?.full_name||"");setProfileBio(p.data?.bio||"");setAchievements(a.data||[]);setMyCourses(mc.data||[]);setFollowerCount(followers.count||0);setFollowingCount(following.count||0);
  setLiked((mylikes.data||[]).map(x=>x.video_id));setSaved((mysaves.data||[]).map(x=>x.video_id));setFeedLoading(false);
  })();return()=>{alive=false;};},[started,userId]);
