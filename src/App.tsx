@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 import {
   Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Play, Plus, Search, Settings, Share2,
@@ -98,7 +98,29 @@ export default function App() {
     setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
-  if (!started && !authMode) return (
+  if (authMode) return (
+    <main className="welcome-screen">
+      <div className="welcome-brand">
+        <div className="welcome-book">📖<span>★</span></div>
+        <h1>SKILL<span>UP</span></h1>
+        <h2>{authMode === "login" ? "WELCOME BACK" : "CREATE YOUR ACCOUNT"}</h2>
+        <p>{authMode === "login" ? "Log in to continue learning and sharing." : "Join the SKILLUP learning community."}</p>
+      </div>
+      <form className="auth-form" onSubmit={submitAuth}>
+        {authMode === "signup" && <label>Full name<input autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} required placeholder="Your name"/></label>}
+        <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@example.com"/></label>
+        <label>Password<input type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={6} value={password} onChange={e => setPassword(e.target.value)} required placeholder="At least 6 characters"/></label>
+        {authError && <p className="auth-error" role="alert">{authError}</p>}
+        <button type="submit" disabled={authBusy}>{authBusy ? "Please wait..." : authMode === "login" ? "Log In" : "Create Account"}</button>
+      </form>
+      <div className="welcome-actions">
+        <button type="button" onClick={() => {setAuthError("");setAuthMode(authMode === "login" ? "signup" : "login");}}>{authMode === "login" ? "Create an account" : "Already have an account? Log in"}</button>
+        <button type="button" onClick={() => {setAuthMode(null);setAuthError("");}}>Back</button>
+      </div>
+    </main>
+  );
+
+  if (!started) return (
     <main className="welcome-screen">
       <div className="welcome-brand">
         <div className="welcome-book">📖<span>★</span></div>
@@ -108,8 +130,8 @@ export default function App() {
       </div>
       <div className="graduate-art"><div className="africa-glow">AFRICA</div><div className="graduate-emoji">🎓</div></div>
       <div className="welcome-actions">
-        <button onClick={() => setStarted(true)}>Get Started</button>
-        <button onClick={() => { setStarted(true); showNotice("Account sign-in will be connected in the backend stage."); }}>Log In</button>
+        <button onClick={() => setAuthMode("signup")}>Get Started</button>
+        <button onClick={() => setAuthMode("login")}>Log In</button>
       </div>
     </main>
   );
