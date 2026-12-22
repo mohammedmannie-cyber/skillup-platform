@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import VideoUpload from "./components/VideoUpload";
+import Messages from "./components/Messages";
 import {
   Award, BookOpen, Bookmark, ChevronRight, Compass, GraduationCap,
   Heart, House, Menu, MessageCircle, Plus, Search, Settings,
   UserRound, Video, Wallet, X
 } from "lucide-react";
 
-type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
+type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile" | "Upload" | "Messages";
 const courses = [
   { title: "Design a professional logo", teacher: "Aminata Creative", category: "Design", price: "$10", duration: "42 min" },
   { title: "Start a small business online", teacher: "Samuel Conteh", category: "Business", price: "$15", duration: "1h 10m" },
@@ -94,7 +96,8 @@ export default function App() {
     { label: "Explore" as Tab, icon: Compass },
     { label: "Create" as Tab, icon: Plus },
     { label: "Learn" as Tab, icon: BookOpen },
-    { label: "Profile" as Tab, icon: UserRound }
+    { label: "Profile" as Tab, icon: UserRound },
+    { label: "Messages" as Tab, icon: MessageCircle }
   ];
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
@@ -232,9 +235,9 @@ export default function App() {
 
       <main className="main-content">
 
-        {active === "Home" && <section className="feed-page">
+        {active === "Upload" && <VideoUpload userId={userId} onBack={() => setActive("Home")} onPosted={() => { setActive("Home"); setFeedLoading(true); }}/ >}\n        {active === "Messages" && <Messages userId={userId} />}\n\n        {active === "Home" && <section className="feed-page">
           <div className="feed-tabs"><button className="feed-tab-active">For You</button><button onClick={()=>setActive("Profile")}>Following</button><button aria-label="Search" onClick={()=>setActive("Explore")}><Search size={20}/></button></div>
-          {feedLoading && <p className="empty-state">Loading videos...</p>}
+          <button className="home-upload-button" onClick={() => setActive("Upload")}><Plus size={22}/> Upload a video</button>\n          {feedLoading && <p className="empty-state">Loading videos...</p>}
           {!feedLoading && videos.length===0 && <p className="empty-state">No videos yet</p>}
           {videos.map(video=><article className="feed-video" key={video.id}>
             <div className="feed-video-art">
