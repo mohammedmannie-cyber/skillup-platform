@@ -108,6 +108,83 @@ export default function App() {
     setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
+
+  useEffect(() => {
+    if (!supabase || !started || !userId) return;
+    let active = true;
+    (async () => {
+      setFeedLoading(true);
+      const {data,error} = await supabase.from("videos").select("id,user_id,creator_name,title,description,storage_path,created_at").eq("status","published").order("created_at",{ascending:false});
+      if (error) { if(active) showNotice(error.message); setFeedLoading(false); return; }
+      const rows = data || [];
+      const ids = rows.map((v:any)=>v.id);
+      const owners = [...new Set(rows.map((v:any)=>v.user_id))];
+      const [allLikes,myLikes,mySaves,myFollows,allComments] = await Promise.all([
+        ids.length ? supabase.from("video_likes").select("video_id").in("video_id",ids) : Promise.resolve({data:[],error:null}),
+        supabase.from("video_likes").select("video_id").eq("user_id",userId),
+        supabase.from("video_saves").select("video_id").eq("user_id",userId),
+        owners.length ? supabase.from("user_follows").select("followed_id").eq("follower_id",userId).in("followed_id",owners) : Promise.resolve({data:[],error:null}),
+        ids.length ? supabase.from("video_comments").select("video_id").in("video_id",ids) : Promise.resolve({data:[],error:null})
+      ]);
+      if (!active) return;
+      const count=(list:any[])=>list.reduce((o:any,r:any)=>{o[r.video_id]=(o[r.video_id]||0)+1;return o;},{});
+      const lc=count(allLikes.data||[]), cc=count(allComments.data||[]);
+      setLiked((myLikes.data||[]).map((r:any)=>r.video_id));
+      setSaved((mySaves.data||[]).map((r:any)=>r.video_id));
+      setFollowing((myFollows.data||[]).map((r:any)=>r.followed_id));
+      setVideos(rows.map((v:any)=>({...v,video_url:supabase!.storage.from("skillup-videos").getPublicUrl(v.storage_path).data.publicUrl,like_count:lc[v.id]||0,comment_count:cc[v.id]||0})));
+      setFeedLoading(false);
+    })();
+    return ()=>{active=false;};
+  },[started,userId]);
+
+  useEffect(() => {
+    const nodes=Array.from(document.querySelectorAll<HTMLVideoElement>(".skillup-video-player"));
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+      const el=entry.target as HTMLVideoElement;
+      if(entry.isIntersecting && entry.intersectionRatio>0.6){el.muted=!soundOn;void el.play().catch(()=>{});} else el.pause();
+    }),{threshold:[0,0.6,1]});
+    nodes.forEach(el=>observer.observe(el));
+    return ()=>observer.disconnect();
+  },[videos,soundOn,active]);
+
+  const toggleLike=async(id:string)=>{
+    if(!supabase||!userId)return;
+    const exists=liked.includes(id);
+    const result=exists?await supabase.from("video_likes").delete().eq("video_id",id).eq("user_id",userId):await supabase.from("video_likes").insert({video_id:id,user_id:userId});
+    if(result.error)return showNotice(result.error.message);
+    setLiked(old=>exists?old.filter(x=>x!==id):[...old,id]);
+    setVideos(old=>old.map(v=>v.id===id?{...v,like_count:Math.max(0,v.like_count+(exists?-1:1))}:v));
+  };
+  const toggleSave=async(id:string)=>{
+    if(!supabase||!userId)return;
+    const exists=saved.includes(id);
+    const result=exists?await supabase.from("video_saves").delete().eq("video_id",id).eq("user_id",userId):await supabase.from("video_saves").insert({video_id:id,user_id:userId});
+    if(result.error)return showNotice(result.error.message);
+    setSaved(old=>exists?old.filter(x=>x!==id):[...old,id]);
+  };
+  const toggleFollow=async(id:string)=>{
+    if(!supabase||!userId||id===userId)return;
+    const exists=following.includes(id);
+    const result=exists?await supabase.from("user_follows").delete().eq("follower_id",userId).eq("followed_id",id):await supabase.from("user_follows").insert({follower_id:userId,followed_id:id});
+    if(result.error)return showNotice(result.error.message);
+    setFollowing(old=>exists?old.filter(x=>x!==id):[...old,id]);
+  };
+  const loadComments=async(id:string)=>{
+    if(!supabase)return;
+    const {data,error}=await supabase.from("video_comments").select("id,display_name,body,created_at").eq("video_id",id).order("created_at");
+    if(error)return showNotice(error.message);
+    setCommentRows(old=>({...old,[id]:data||[]}));
+  };
+  const postComment=async(id:string)=>{
+    if(!supabase||!userId)return showNotice("Log in to comment.");
+    const body=(commentDrafts[id]||"").trim();if(!body)return;
+    const {data:profile}=await supabase.from("profiles").select("full_name").eq("id",userId).maybeSingle();
+    const {error}=await supabase.from("video_comments").insert({video_id:id,user_id:userId,display_name:profile?.full_name||signedInEmail.split("@")[0]||"Member",body});
+    if(error)return showNotice(error.message);
+    setCommentDrafts(old=>({...old,[id]:""}));await loadComments(id);
+  };
+
   if (authMode) return (
     <main className="welcome-screen">
       <div className="welcome-brand">
