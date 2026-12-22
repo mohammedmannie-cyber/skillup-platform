@@ -145,3 +145,26 @@
 .member-result .chat-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .member-empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:620px){.messages-title-row{align-items:center}.messages-title-row .page-title{font-size:36px}.new-chat-button{padding:11px 13px;font-size:11px}.new-chat-panel{padding:17px;border-radius:18px}}
+
+
+/* Study group member and invitation tables */
+.group-detail{overflow:hidden}
+.group-data-table{width:100%;margin:12px 0 22px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.group-data-heading,.group-data-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(90px,.8fr) minmax(76px,.7fr);align-items:center;gap:12px;padding:13px 15px}
+.group-data-heading{background:#f6f7fa;color:#778198;font-size:10px;font-weight:800;letter-spacing:.08em}
+.group-data-row{border-top:1px solid var(--line);min-height:58px;color:var(--navy);font-size:13px}
+.group-person{display:flex;align-items:center;gap:10px;min-width:0}
+.group-person b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.group-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;background:#f1eadb;color:#725522;font-weight:800}
+.group-status{justify-self:start;padding:5px 9px;border-radius:20px;background:#f1f3f6;color:#657086;font-size:11px;font-weight:700;text-transform:capitalize}
+.group-status.accepted{background:#e8f5ed;color:#267247}
+.group-status.pending{background:#fff4df;color:#93681c}
+.group-status.declined{background:#fcecec;color:#a34343}
+.group-data-row time{font-size:11px;color:var(--muted)}
+.group-role,.group-you-label{font-size:12px;color:#667187}
+.group-remove-button{border:1px solid #f0dada;background:#fff7f7;color:#a64242;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:700}
+.group-chat-row{padding:12px 14px;margin:9px 0;border:1px solid var(--line);border-radius:11px;background:#fafbfc}
+.group-chat-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--navy)}
+.group-chat-meta time{font-size:10px;color:var(--muted)}
+.group-chat-row p{margin:7px 0 0;color:#36435b;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){.group-data-heading,.group-data-row{grid-template-columns:minmax(0,1.4fr) minmax(76px,.7fr) auto;gap:7px;padding:11px 9px}.group-data-heading{font-size:9px}.group-data-row{font-size:12px}.group-person{gap:7px}.group-person b{font-size:11px}.group-avatar{width:28px;height:28px;flex-basis:28px}.group-data-row time{font-size:10px}.group-remove-button{padding:6px 7px;font-size:10px}}
