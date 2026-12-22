@@ -20,6 +20,7 @@ export default function Messages({ userId }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const discardRecordingRef = useRef(false);
   const timerRef = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -75,7 +76,7 @@ export default function Messages({ userId }: Props) {
       const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       recorderRef.current = recorder; chunksRef.current = [];
       recorder.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data); };
-      recorder.onstop = () => { const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" }); setRecordedBlob(blob); stream.getTracks().forEach(t => t.stop()); streamRef.current = null; };
+      recorder.onstop = () => { const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" }); if (discardRecordingRef.current) { setRecordedBlob(null); discardRecordingRef.current = false; } else { setRecordedBlob(blob); } stream.getTracks().forEach(t => t.stop()); streamRef.current = null; };
       recorder.start(); setSeconds(0); setRecording(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Microphone permission was denied."); }
   };
