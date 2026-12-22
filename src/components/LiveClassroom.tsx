@@ -95,7 +95,14 @@ export default function LiveClassroom({userId}:Props){
   }catch(e){await cleanup(false);setError(e instanceof Error?e.message:"Could not join the live classroom. Check your connection and permissions.");}
   finally{setJoining(false);busyRef.current=false;}
  };
- useEffect(()=>{\n  if(!joined||!videoRef.current||!localEl.current||localPreviewStartedRef.current)return;\n  const stage=localEl.current;\n  stage.innerHTML="";\n  localPreviewStartedRef.current=true;\n  try{videoRef.current.play(stage);}catch(e){localPreviewStartedRef.current=false;setError(e instanceof Error?e.message:"Could not display your camera preview.");}\n },[joined]);\n const toggleMic=async()=>{if(!audioRef.current)return;const next=!muted;await audioRef.current.setEnabled(!next);setMuted(next);};
+ useEffect(()=>{
+  if(!joined||!videoRef.current||!localEl.current||localPreviewStartedRef.current)return;
+  const stage=localEl.current;
+  stage.innerHTML="";
+  localPreviewStartedRef.current=true;
+  try{videoRef.current.play(stage);}catch(e){localPreviewStartedRef.current=false;setError(e instanceof Error?e.message:"Could not display your camera preview.");}
+ },[joined]);
+ const toggleMic=async()=>{if(!audioRef.current)return;const next=!muted;await audioRef.current.setEnabled(!next);setMuted(next);};
  const toggleCamera=async()=>{if(!videoRef.current)return;const next=!cameraOff;await videoRef.current.setEnabled(!next);setCameraOff(next);};
  const switchCamera=async()=>{
   const track=videoRef.current;
