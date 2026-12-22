@@ -32,9 +32,16 @@ export default function App() {
   const [active, setActive] = useState<Tab>("Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [liked, setLiked] = useState<number[]>([]);
-  const [saved, setSaved] = useState<number[]>([]);
+  const [liked, setLiked] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
+  const [userId, setUserId] = useState("");
+  const [videos, setVideos] = useState<any[]>([]);
+  const [soundOn, setSoundOn] = useState(false);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [commentRows, setCommentRows] = useState<Record<string, any[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [openComments, setOpenComments] = useState<string[]>([]);
   const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
 
@@ -43,12 +50,14 @@ export default function App() {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user) {
         setSignedInEmail(data.session.user.email ?? "");
+        setUserId(data.session.user.id);
         setStarted(true);
       }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedInEmail(session?.user.email ?? "");
-      if (session?.user) setStarted(true);
+      setUserId(session?.user.id ?? "");
+      setStarted(Boolean(session?.user));
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -78,6 +87,7 @@ export default function App() {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         setSignedInEmail(data.user.email ?? email);
+        setUserId(data.user.id);
         setStarted(true);
       }
     } catch (error) {
