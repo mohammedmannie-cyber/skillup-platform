@@ -96,8 +96,6 @@ export default function App() {
     { label: "Learn" as Tab, icon: BookOpen },
     { label: "Profile" as Tab, icon: UserRound }
   ];
-  const toggleNumber = (items: number[], id: number, setter: (v: number[]) => void) =>
-    setter(items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 3500); };
 
 
