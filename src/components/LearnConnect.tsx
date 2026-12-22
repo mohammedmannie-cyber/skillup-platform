@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {BookOpen,Users,Radio,MessageCircle,Plus,Search,GraduationCap,CalendarDays} from "lucide-react";
+import {BookOpen,Radio,MessageCircle,Plus,Search,GraduationCap,CalendarDays} from "lucide-react";
 import {supabase} from "../lib/supabase";
 type Props={userId:string;onExploreCourses:()=>void};
 export default function LearnConnect({userId,onExploreCourses}:Props){
