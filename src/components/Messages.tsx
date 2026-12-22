@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mic, MicOff, Play, Send, Square, X } from "lucide-react";
+import { ArrowLeft, Mic, Send, Square, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Props = { userId: string };
