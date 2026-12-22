@@ -168,3 +168,47 @@
 .group-chat-meta time{font-size:10px;color:var(--muted)}
 .group-chat-row p{margin:7px 0 0;color:#36435b;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:560px){.group-data-heading,.group-data-row{grid-template-columns:minmax(0,1.4fr) minmax(76px,.7fr) auto;gap:7px;padding:11px 9px}.group-data-heading{font-size:9px}.group-data-row{font-size:12px}.group-person{gap:7px}.group-person b{font-size:11px}.group-avatar{width:28px;height:28px;flex-basis:28px}.group-data-row time{font-size:10px}.group-remove-button{padding:6px 7px;font-size:10px}}
+
+
+/* StudyCircle-inspired study group layout */
+.group-detail{background:#fff;border:1px solid #e7edf7;border-radius:18px;padding:18px;box-shadow:0 10px 28px #102b5010}
+.group-detail>h3{font-size:23px;color:#10244b;margin:17px 0 5px}
+.group-detail>p{color:#78869d;font-size:13px}
+.group-detail h4{font-size:16px;color:#10244b;margin:22px 0 12px}
+.group-members-panel,.group-invitations-panel{margin:18px 0 24px;border:1px solid #e5ebf5;border-radius:16px;overflow:hidden;background:#fff}
+.group-panel-title{display:flex;justify-content:space-between;align-items:center;padding:16px;background:#f7faff;border-bottom:1px solid #e8eef7}
+.group-panel-title h4{margin:0 0 3px;font-size:17px}
+.group-panel-title>div>span{font-size:12px;color:#7d8ba2}
+.group-members-count{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#e8f1ff;color:#1263d9;font-size:13px;font-weight:800}
+.group-member-list{padding:0 14px}
+.group-member-card{min-height:76px;display:flex;align-items:center;gap:12px;padding:11px 3px;border-bottom:1px solid #edf1f7}
+.group-member-card:last-child{border-bottom:0}
+.group-member-identity{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.group-member-photo{width:43px;height:43px;flex:0 0 43px;object-fit:cover;border-radius:50%;background:#e9f1ff}
+.group-avatar-fallback{display:grid;place-items:center;color:#1458b8;font-weight:800}
+.group-member-identity>div{display:grid;gap:4px;min-width:0}
+.group-member-identity b{font-size:13px;color:#10244b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-member-identity small{font-size:11px;color:#8390a5}
+.group-member-role{padding:6px 10px;border-radius:8px;background:#eaf2ff;color:#2761a9;font-size:11px;font-weight:700;white-space:nowrap}
+.group-member-role.owner{background:#fff2d6;color:#93661b}
+.group-member-more{border:0;border-radius:8px;background:#fff1f1;color:#b34444;padding:8px 10px;font-size:11px;font-weight:700}
+.group-member-you{font-size:11px;color:#1765cf;font-weight:700;min-width:28px;text-align:right}
+.group-invitations-panel{padding:14px}
+.group-invitations-panel h4{margin:0 0 8px}
+.group-invitation-row{display:flex;align-items:center;gap:10px;min-height:57px;border-top:1px solid #edf1f7}
+.group-invite-avatar{width:34px;height:34px;flex:0 0 34px;object-fit:cover;border-radius:50%;background:#e9f1ff}
+.group-invitation-row b{font-size:12px;color:#10244b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-chat-list{display:grid;gap:13px;margin:12px 0 16px}
+.group-chat-message{display:flex;align-items:flex-end;gap:9px;max-width:90%}
+.group-chat-message.mine{margin-left:auto;flex-direction:row-reverse}
+.group-chat-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#e9f1ff}
+.group-chat-content{min-width:0}
+.group-chat-meta{display:flex;align-items:center;gap:9px;margin:0 0 5px 4px;font-size:11px;color:#2460a9}
+.group-chat-meta time{font-size:10px;color:#8793a6}
+.group-chat-row p,.group-chat-content>p{margin:0;padding:11px 14px;border-radius:4px 15px 15px 15px;background:#f0f5fc;color:#243550;font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.group-chat-message.mine .group-chat-content>p{background:#1263d9;color:#fff;border-radius:15px 4px 15px 15px}
+.group-chat-message.mine .group-chat-meta{justify-content:flex-end;color:#1761c4}
+.group-detail>.community-reply-form{display:flex;gap:8px;align-items:center}
+.group-detail>.community-reply-form input{flex:1;min-width:0;border:1px solid #dfe7f2;border-radius:24px;padding:12px 15px;background:#f9fbff}
+.group-detail>.community-reply-form button{border:0;border-radius:50%;width:42px;height:42px;background:#1263d9;color:#fff;font-weight:700}
+@media(max-width:560px){.group-detail{padding:13px;border-radius:15px}.group-member-card{gap:7px}.group-member-photo{width:37px;height:37px;flex-basis:37px}.group-member-identity{gap:8px}.group-member-identity b{font-size:12px}.group-member-role{padding:5px 7px;font-size:10px}.group-member-more{padding:7px 8px}.group-chat-message{max-width:96%}}
