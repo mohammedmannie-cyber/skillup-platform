@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mic, Send, Square, X } from "lucide-react";
+import { ArrowLeft, Mic, Send, Square, X, UserPlus, Search, MessageCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Props = { userId: string };
@@ -17,6 +17,10 @@ export default function Messages({ userId }: Props) {
   const [seconds, setSeconds] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [error, setError] = useState("");
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [members, setMembers] = useState<{id:string;full_name:string|null;avatar_url:string|null}[]>([]);
+  const [memberLoading, setMemberLoading] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -37,6 +41,16 @@ export default function Messages({ userId }: Props) {
     setChats(ids.map(id => { const m = latest.get(id); return { id, name: names.get(id) || "SKILLUP member", last: m.text || (m.audio_url ? "🎤 Voice message" : "Message"), time: m.created_at }; }));
     setLoading(false);
   }, [userId]);
+
+  const openNewChat = async () => {
+    setShowNewChat(true); setMemberQuery(""); setError("");
+    if (members.length || !supabase) return;
+    setMemberLoading(true);
+    const { data, error: memberError } = await supabase.from("profiles").select("id,full_name,avatar_url").neq("id", userId).order("full_name", { ascending: true }).limit(100);
+    if (memberError) setError("Could not load members. " + memberError.message);
+    else setMembers(data || []);
+    setMemberLoading(false);
+  };
 
   const loadMessages = useCallback(async (chat: Chat) => {
     if (!supabase) return;
@@ -105,9 +119,24 @@ export default function Messages({ userId }: Props) {
   const formatTime = (value: number) => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 
   if (!activeChat) return <section className="messages-screen">
-    <div className="messages-heading"><span className="eyebrow">YOUR CONVERSATIONS</span><h1 className="page-title">Messages.</h1><p>Chat and share voice messages with people on SKILLUP.</p></div>
-    {loading ? <p className="empty-state">Loading conversations...</p> : chats.length === 0 ? <div className="messages-empty"><div>💬</div><h2>No conversations yet</h2><p>Your messages will appear here when another member starts a conversation with you.</p></div> : <div className="chat-list">{chats.map(chat => <button key={chat.id} className="chat-list-item" onClick={() => setActiveChat(chat)}><span className="chat-avatar">{chat.name.slice(0,1).toUpperCase()}</span><span className="chat-preview"><b>{chat.name}</b><small>{chat.last}</small></span><time>{new Date(chat.time).toLocaleDateString()}</time></button>)}</div>}
+    <div className="messages-heading">
+      <span className="eyebrow">YOUR CONVERSATIONS</span>
+      <div className="messages-title-row"><h1 className="page-title">Messages.</h1><button className="new-chat-button" onClick={() => void openNewChat()}><UserPlus size={18}/> New message</button></div>
+      <p>Chat and share voice messages with people on SKILLUP.</p>
+    </div>
+    {loading ? <p className="empty-state">Loading conversations...</p> : chats.length === 0 ? <div className="messages-empty"><div>💬</div><h2>No conversations yet</h2><p>Start a private conversation with another SKILLUP member.</p><button className="new-chat-button empty-new-chat" onClick={() => void openNewChat()}><MessageCircle size={18}/> Find a member</button></div> : <div className="chat-list">{chats.map(chat => <button key={chat.id} className="chat-list-item" onClick={() => setActiveChat(chat)}><span className="chat-avatar">{chat.name.slice(0,1).toUpperCase()}</span><span className="chat-preview"><b>{chat.name}</b><small>{chat.last}</small></span><time>{new Date(chat.time).toLocaleDateString()}</time></button>)}</div>}
     {error && <p className="upload-error">{error}</p>}
+    {showNewChat && <div className="new-chat-backdrop" onClick={() => setShowNewChat(false)}>
+      <div className="new-chat-panel" role="dialog" aria-modal="true" aria-label="Start a new conversation" onClick={e => e.stopPropagation()}>
+        <div className="new-chat-panel-heading"><div><span className="eyebrow">CONNECT ON SKILLUP</span><h2>New message</h2></div><button onClick={() => setShowNewChat(false)} aria-label="Close"><X/></button></div>
+        <label className="member-search"><Search size={18}/><input autoFocus value={memberQuery} onChange={e => setMemberQuery(e.target.value)} placeholder="Search members by name..."/></label>
+        <div className="member-results">
+          {memberLoading ? <p className="member-empty">Finding SKILLUP members...</p> : members.filter(m => (m.full_name || "SKILLUP member").toLowerCase().includes(memberQuery.toLowerCase())).length ? members.filter(m => (m.full_name || "SKILLUP member").toLowerCase().includes(memberQuery.toLowerCase())).map(member => <button className="member-result" key={member.id} onClick={() => { const chat={id:member.id,name:member.full_name || "SKILLUP member",last:"Start a conversation",time:new Date().toISOString()}; setActiveChat(chat); setShowNewChat(false); }}>
+            <span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : (member.full_name || "S").slice(0,1).toUpperCase()}</span><span><b>{member.full_name || "SKILLUP member"}</b><small>Start a private conversation</small></span><MessageCircle size={18}/>
+          </button>) : <p className="member-empty">{memberQuery ? "No members match that name." : "No other members found yet."}</p>}
+        </div>
+      </div>
+    </div>}
   </section>;
 
   return <section className="messages-screen chat-screen">
