@@ -155,26 +155,10 @@ export default function App() {
 
       <main className="main-content">
         {active === "Home" && <section className="feed-page">
-          <div className="feed-tabs">{["For You", "Following", "Explore"].map(t => <button key={t} className={feedTab === t ? "feed-tab-active" : ""} onClick={() => t === "Explore" ? setActive("Explore") : setFeedTab(t)}>{t}</button>)}<button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button></div>
-          {sampleVideos.filter(v => feedTab !== "Following" || following.includes(v.creator)).map(video => (
-            <article className="feed-video" key={video.id}>
-              <div className={`feed-video-art tone-${video.tone}`}>
-                <span className="feed-skill">{video.category}</span>
-                <button className="feed-play" aria-label="Play sample video" onClick={() => showNotice("Sample preview only. Real video playback will be connected to video storage.")}><Play fill="currentColor" size={30}/></button>
-                <div className="feed-overlay"><b>{video.skill}</b><p>Learn practical skills from our community.</p><strong>@{video.creator.replace(/\s/g, "_")}</strong></div>
-              </div>
-              <div className="feed-actions">
-                <button aria-label="Like video" onClick={() => toggleNumber(liked, video.id, setLiked)}><Heart fill={liked.includes(video.id) ? "currentColor" : "none"}/><small>{liked.includes(video.id) ? video.likes + 1 : video.likes.toLocaleString()}</small></button>
-                <button aria-label="Comment" onClick={() => showNotice("Comments will be enabled when accounts and the database are connected.")}><MessageCircle/><small>Comment</small></button>
-                <button aria-label="Share" onClick={() => showNotice("Video sharing will be connected in the next stage.")}><Share2/><small>Share</small></button>
-                <button aria-label="Save video" onClick={() => toggleNumber(saved, video.id, setSaved)}><Bookmark fill={saved.includes(video.id) ? "currentColor" : "none"}/><small>Save</small></button>
-              </div>
-              <div className="feed-follow"><b>{video.creator}</b><button onClick={() => setFollowing(old => old.includes(video.creator) ? old.filter(x => x !== video.creator) : [...old, video.creator])}>{following.includes(video.creator) ? <><Check size={14}/> Following</> : "＋ Follow"}</button></div>
-            </article>
-          ))}
-          {feedTab === "Following" && following.length === 0 && <p className="empty-state">Follow creators to see their videos here.</p>}
+          <div className="feed-tabs"><button className="feed-tab-active">For You</button><button onClick={() => setActive("Profile")}>Following</button><button aria-label="Search" onClick={() => setActive("Explore")}><Search size={20}/></button></div>
+          <p className="empty-state">The live Supabase feed is being connected. No sample videos are shown.</p>
         </section>}
-
+        
         {active === "Explore" && <section className="page-section">
           <span className="eyebrow">FIND YOUR NEXT SKILL</span><h1 className="page-title">Explore <em>what's possible.</em></h1>
           <div className="search-box"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search skills, courses or teachers..."/></div>
