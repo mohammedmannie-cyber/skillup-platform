@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AgoraRTC, { type IAgoraRTCClient, type ICameraVideoTrack, type IMicrophoneAudioTrack, type IAgoraRTCRemoteUser } from "agora-rtc-sdk-ng";
 import { supabase } from "../lib/supabase";
-import { CalendarDays, Video, VideoOff, Mic, MicOff, PhoneOff, Clock, UserRound } from "lucide-react";
+import { CalendarDays, Video, VideoOff, Mic, MicOff, PhoneOff, Clock, UserRound, RefreshCw } from "lucide-react";
 
 type Props={userId:string};
 type Session=any;
@@ -24,6 +24,7 @@ export default function LiveClassroom({userId}:Props){
  const [joined,setJoined]=useState(false);
  const [muted,setMuted]=useState(false);
  const [cameraOff,setCameraOff]=useState(false);
+ const [switchingCamera,setSwitchingCamera]=useState(false);
  const [remotePresent,setRemotePresent]=useState(false);
  const clientRef=useRef<IAgoraRTCClient|null>(null);
  const audioRef=useRef<IMicrophoneAudioTrack|null>(null);
@@ -93,6 +94,22 @@ export default function LiveClassroom({userId}:Props){
  };
  const toggleMic=async()=>{if(!audioRef.current)return;const next=!muted;await audioRef.current.setEnabled(!next);setMuted(next);};
  const toggleCamera=async()=>{if(!videoRef.current)return;const next=!cameraOff;await videoRef.current.setEnabled(!next);setCameraOff(next);};
+ const switchCamera=async()=>{
+  const track=videoRef.current;
+  if(!track||switchingCamera)return;
+  setSwitchingCamera(true);setError("");
+  try{
+   const cameras=await AgoraRTC.getCameras();
+   if(cameras.length<2){setNotice("Only one camera is available on this device.");return;}
+   const currentId=track.getMediaStreamTrack().getSettings().deviceId;
+   const currentIndex=cameras.findIndex(camera=>camera.deviceId===currentId);
+   const nextCamera=cameras[(currentIndex+1+cameras.length)%cameras.length];
+   await track.setDevice(nextCamera.deviceId);
+   setNotice("Camera switched.");
+  }catch(e){
+   setError(e instanceof Error?e.message:"Could not switch camera. Check camera permissions and try again.");
+  }finally{setSwitchingCamera(false);}
+ };
  const leave=async()=>{await cleanup(true);setActiveBooking(null);setNotice("You left the classroom.");};
  const createSession=async()=>{
   if(!supabase||busy)return;
@@ -122,7 +139,7 @@ export default function LiveClassroom({userId}:Props){
   {activeBooking&&joined?<div className="live-room">
    <div className="live-room-heading"><div><span className="live-room-status"><i/> LIVE CLASSROOM</span><h2>{activeBooking.session?.title||"One-to-one lesson"}</h2></div><span className="live-room-duration"><Clock size={15}/> Secure Agora call</span></div>
    <div className="live-video-grid"><div className="live-video-card"><div className="live-video-label">You</div><div className="live-video-stage" ref={localEl}/></div><div className="live-video-card"><div className="live-video-label">{remotePresent?"Teacher / Student":"Waiting for the other participant"}</div><div className="live-video-stage" ref={remoteEl}>{!remotePresent&&<div className="live-waiting"><UserRound size={34}/><span>They will appear here when they join.</span></div>}</div></div></div>
-   <div className="live-controls"><button onClick={()=>void toggleMic()}>{muted?<MicOff/>:<Mic/>}{muted?"Unmute":"Mute"}</button><button onClick={()=>void toggleCamera()}>{cameraOff?<VideoOff/>:<Video/>}{cameraOff?"Camera on":"Camera off"}</button><button className="live-leave" onClick={()=>void leave()}><PhoneOff/> Leave class</button></div>
+   <div className="live-controls"><button onClick={()=>void toggleMic()}>{muted?<MicOff/>:<Mic/>}{muted?"Unmute":"Mute"}</button><button onClick={()=>void toggleCamera()}>{cameraOff?<VideoOff/>:<Video/>}{cameraOff?"Camera on":"Camera off"}</button><button onClick={()=>void switchCamera()} disabled={switchingCamera||cameraOff}><RefreshCw size={17}/>{switchingCamera?"Switching…":"Switch camera"}</button><button className="live-leave" onClick={()=>void leave()}><PhoneOff/> Leave class</button></div>
   </div>:<>
    <div className="live-intro"><div><span className="eyebrow">SKILLUP LIVE</span><h2>One-to-one lessons</h2><p>Book a private lesson with a teacher and meet face-to-face in the SKILLUP classroom.</p></div><div className="live-intro-icon"><Video size={34}/></div></div>
    <div className="live-create-panel"><h3><CalendarDays size={19}/> Offer a private lesson</h3><p>Approved teachers can publish a scheduled one-to-one lesson.</p>
