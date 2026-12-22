@@ -96,7 +96,7 @@ export default function LiveClassroom({userId}:Props){
  };
  const book=async(session:Session)=>{
   if(!supabase||busy)return;setBusy(true);setError("");setNotice("");
-  const {data,error:e}=await supabase.rpc("book_live_lesson",{p_session_id:session.id});
+  const {error:e}=await supabase.rpc("book_live_lesson",{p_session_id:session.id});
   if(e)setError(e.message);else{setNotice("Booking created. Follow the payment instructions shown in your booking.");await load();}
   setBusy(false);
  };
