@@ -25,6 +25,7 @@ export default function LiveClassroom({userId}:Props){
  const [muted,setMuted]=useState(false);
  const [cameraOff,setCameraOff]=useState(false);
  const [switchingCamera,setSwitchingCamera]=useState(false);
+ const [cameraFacing,setCameraFacing]=useState<"user"|"environment">("user");
  const [remotePresent,setRemotePresent]=useState(false);
  const clientRef=useRef<IAgoraRTCClient|null>(null);
  const audioRef=useRef<IMicrophoneAudioTrack|null>(null);
@@ -53,7 +54,7 @@ export default function LiveClassroom({userId}:Props){
   try{videoRef.current?.close();}catch{} videoRef.current=null;
   if(localEl.current)localEl.current.innerHTML="";
   if(remoteEl.current)remoteEl.current.innerHTML="";
-  setRemotePresent(false);setJoined(false);setMuted(false);setCameraOff(false);
+  setRemotePresent(false);setJoined(false);setMuted(false);setCameraOff(false);setCameraFacing("user");
   if(callLeave&&supabase&&activeBooking){const {error:e}=await supabase.rpc("leave_live_lesson",{p_booking_id:activeBooking.id});if(e)setError(e.message);await load();}
  };
  const join=async(booking:Booking)=>{
@@ -84,7 +85,7 @@ export default function LiveClassroom({userId}:Props){
    client.on("user-unpublished",(_user,mediaType)=>{if(mediaType==="video"){if(remoteEl.current)remoteEl.current.innerHTML="";setRemotePresent(false);}});
    client.on("user-left",()=>{if(remoteEl.current)remoteEl.current.innerHTML="";setRemotePresent(false);});
    await client.join(tokenData.appId,tokenData.channel,tokenData.token,tokenData.uid);
-   const [audio,video]=await AgoraRTC.createMicrophoneAndCameraTracks();
+   const [audio,video]=await AgoraRTC.createMicrophoneAndCameraTracks({}, {facingMode:"user"});
    audioRef.current=audio;videoRef.current=video;
    await client.publish([audio,video]);
    if(localEl.current){localEl.current.innerHTML="";const node=document.createElement("div");node.className="live-video-player";localEl.current.appendChild(node);video.play(node);}
@@ -96,18 +97,18 @@ export default function LiveClassroom({userId}:Props){
  const toggleCamera=async()=>{if(!videoRef.current)return;const next=!cameraOff;await videoRef.current.setEnabled(!next);setCameraOff(next);};
  const switchCamera=async()=>{
   const track=videoRef.current;
-  if(!track||switchingCamera)return;
-  setSwitchingCamera(true);setError("");
+  if(!track||switchingCamera||cameraOff)return;
+  const nextFacing: "user"|"environment"=cameraFacing==="user"?"environment":"user";
+  setSwitchingCamera(true);setError("");setNotice("");
   try{
-   const cameras=await AgoraRTC.getCameras();
-   if(cameras.length<2){setNotice("Only one camera is available on this device.");return;}
-   const currentId=track.getMediaStreamTrack().getSettings().deviceId;
-   const currentIndex=cameras.findIndex(camera=>camera.deviceId===currentId);
-   const nextCamera=cameras[(currentIndex+1+cameras.length)%cameras.length];
-   await track.setDevice(nextCamera.deviceId);
-   setNotice("Camera switched.");
+   // Use facingMode directly: iOS Safari can expose camera IDs inconsistently.
+   // Agora Web SDK 4.19+ supports { facingMode: "user" | "environment" }.
+   await track.setDevice({facingMode:nextFacing});
+   setCameraFacing(nextFacing);
+   setNotice(nextFacing==="environment"?"Back camera on.":"Front camera on.");
   }catch(e){
-   setError(e instanceof Error?e.message:"Could not switch camera. Check camera permissions and try again.");
+   console.error("SKILLUP camera switch failed:",e);
+   setError(e instanceof Error?e.message:"Could not switch camera on this iPhone. Please check Safari camera permission.");
   }finally{setSwitchingCamera(false);}
  };
  const leave=async()=>{await cleanup(true);setActiveBooking(null);setNotice("You left the classroom.");};
