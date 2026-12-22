@@ -1,19 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  Award, BookOpen, Bookmark, Check, ChevronRight, Compass, GraduationCap,
-  Heart, House, Menu, MessageCircle, Play, Plus, Search, Settings, Share2,
+  Award, BookOpen, Bookmark, ChevronRight, Compass, GraduationCap,
+  Heart, House, Menu, MessageCircle, Plus, Search, Settings,
   UserRound, Video, Wallet, X
 } from "lucide-react";
 
 type Tab = "Home" | "Explore" | "Create" | "Learn" | "Profile";
-type VideoItem = { id: number; creator: string; skill: string; category: string; likes: number; tone: string };
-
-const sampleVideos: VideoItem[] = [
-  { id: 1, creator: "Aminata Creative", skill: "Three simple design principles every beginner should know", category: "DESIGN", likes: 1200, tone: "design" },
-  { id: 2, creator: "Samuel Conteh", skill: "One business lesson I wish I knew earlier", category: "BUSINESS", likes: 856, tone: "business" },
-  { id: 3, creator: "Mariama J.", skill: "Practise English confidently every day", category: "LANGUAGES", likes: 642, tone: "language" }
-];
 const courses = [
   { title: "Design a professional logo", teacher: "Aminata Creative", category: "Design", price: "$10", duration: "42 min" },
   { title: "Start a small business online", teacher: "Samuel Conteh", category: "Business", price: "$15", duration: "1h 10m" },
@@ -42,7 +35,6 @@ export default function App() {
   const [commentRows, setCommentRows] = useState<Record<string, any[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<string[]>([]);
-  const [feedTab, setFeedTab] = useState("For You");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
