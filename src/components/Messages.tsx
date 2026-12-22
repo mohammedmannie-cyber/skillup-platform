@@ -118,17 +118,17 @@ export default function Messages({ userId }: Props) {
         upsert: false
       });
       if (uploadError) throw uploadError;
-      const { data: signed, error: signedError } = await supabase.storage.from("voice-messages").createSignedUrl(path, 3600);
-      if (signedError) {
-        await supabase.storage.from("voice-messages").remove([path]);
-        throw signedError;
-      }
+      // Insert the message record BEFORE signing the private object. The storage read policy
+      // checks that the current user is a participant in this message.
       const { data: inserted, error: insertError } = await supabase.from("messages").insert({
         sender_id: userId, receiver_id: activeChat.id, text: null, audio_url: path
       }).select("id,sender_id,receiver_id,text,audio_url,created_at").single();
       if (insertError) { await supabase.storage.from("voice-messages").remove([path]); throw insertError; }
-      // Show the sent voice note immediately; refresh the conversation list in the background.
-      if (inserted) setRows(current => [...current, { ...inserted, audioPlayback: signed.signedUrl }]);
+      const { data: signed, error: signedError } = await supabase.storage.from("voice-messages").createSignedUrl(path, 3600);
+      // The voice message is already safely sent. If signing is temporarily unavailable,
+      // keep it in the chat and let the next chat refresh obtain its playback URL.
+      if (inserted) setRows(current => [...current, { ...inserted, audioPlayback: signed?.signedUrl }]);
+      if (signedError) setError("Voice message sent. Playback link will refresh when the chat reloads.");
       setRecordedBlob(null);
       setSeconds(0);
       requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }));
