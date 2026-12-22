@@ -34,6 +34,7 @@ export default function App() {
   const [videos, setVideos] = useState<any[]>([]);
   const [soundOn, setSoundOn] = useState(false);
   const [feedLoading, setFeedLoading] = useState(false);
+  const [feedRefresh, setFeedRefresh] = useState(0);
   const [commentRows, setCommentRows] = useState<Record<string, any[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<string[]>([]);
@@ -129,7 +130,7 @@ export default function App() {
       setFeedLoading(false);
     })();
     return ()=>{active=false;};
-  },[started,userId]);
+  },[started,userId,feedRefresh]);
 
   useEffect(() => {
     const nodes=Array.from(document.querySelectorAll<HTMLVideoElement>(".skillup-video-player"));
@@ -235,7 +236,7 @@ export default function App() {
 
       <main className="main-content">
 
-        {active === "Upload" && <VideoUpload userId={userId} onBack={() => setActive("Home")} onPosted={() => { setActive("Home"); setFeedLoading(true); }}/ >}\n        {active === "Messages" && <Messages userId={userId} />}\n\n        {active === "Home" && <section className="feed-page">
+        {active === "Upload" && <VideoUpload userId={userId} onBack={() => setActive("Home")} onPosted={() => { setActive("Home"); setFeedLoading(true); setFeedRefresh(v => v + 1); }}/ >}\n        {active === "Messages" && <Messages userId={userId} />}\n\n        {active === "Home" && <section className="feed-page">
           <div className="feed-tabs"><button className="feed-tab-active">For You</button><button onClick={()=>setActive("Profile")}>Following</button><button aria-label="Search" onClick={()=>setActive("Explore")}><Search size={20}/></button></div>
           <button className="home-upload-button" onClick={() => setActive("Upload")}><Plus size={22}/> Upload a video</button>\n          {feedLoading && <p className="empty-state">Loading videos...</p>}
           {!feedLoading && videos.length===0 && <p className="empty-state">No videos yet</p>}
