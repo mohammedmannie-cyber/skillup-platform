@@ -33,6 +33,7 @@ export default function LiveClassroom({userId}:Props){
  const localEl=useRef<HTMLDivElement|null>(null);
  const remoteEl=useRef<HTMLDivElement|null>(null);
  const busyRef=useRef(false);
+ const localPreviewStartedRef=useRef(false);
 
  const load=async()=>{
   if(!supabase)return;
@@ -54,7 +55,7 @@ export default function LiveClassroom({userId}:Props){
   try{videoRef.current?.close();}catch{} videoRef.current=null;
   if(localEl.current)localEl.current.innerHTML="";
   if(remoteEl.current)remoteEl.current.innerHTML="";
-  setRemotePresent(false);setJoined(false);setMuted(false);setCameraOff(false);setCameraFacing("user");
+  setRemotePresent(false);setJoined(false);setMuted(false);setCameraOff(false);setCameraFacing("user");localPreviewStartedRef.current=false;
   if(callLeave&&supabase&&activeBooking){const {error:e}=await supabase.rpc("leave_live_lesson",{p_booking_id:activeBooking.id});if(e)setError(e.message);await load();}
  };
  const join=async(booking:Booking)=>{
@@ -88,12 +89,13 @@ export default function LiveClassroom({userId}:Props){
    const [audio,video]=await AgoraRTC.createMicrophoneAndCameraTracks({}, {facingMode:"user"});
    audioRef.current=audio;videoRef.current=video;
    await client.publish([audio,video]);
-   if(localEl.current){localEl.current.innerHTML="";const node=document.createElement("div");node.className="live-video-player";localEl.current.appendChild(node);video.play(node);}
+   // The local preview element is rendered only after joined becomes true.
+   // Playback is started by the effect below once that element exists.
    setActiveBooking(booking);setJoined(true);setNotice("You are in the classroom. Waiting for the other person to join.");
   }catch(e){await cleanup(false);setError(e instanceof Error?e.message:"Could not join the live classroom. Check your connection and permissions.");}
   finally{setJoining(false);busyRef.current=false;}
  };
- const toggleMic=async()=>{if(!audioRef.current)return;const next=!muted;await audioRef.current.setEnabled(!next);setMuted(next);};
+ useEffect(()=>{\n  if(!joined||!videoRef.current||!localEl.current||localPreviewStartedRef.current)return;\n  const stage=localEl.current;\n  stage.innerHTML="";\n  localPreviewStartedRef.current=true;\n  try{videoRef.current.play(stage);}catch(e){localPreviewStartedRef.current=false;setError(e instanceof Error?e.message:"Could not display your camera preview.");}\n },[joined]);\n const toggleMic=async()=>{if(!audioRef.current)return;const next=!muted;await audioRef.current.setEnabled(!next);setMuted(next);};
  const toggleCamera=async()=>{if(!videoRef.current)return;const next=!cameraOff;await videoRef.current.setEnabled(!next);setCameraOff(next);};
  const switchCamera=async()=>{
   const track=videoRef.current;
