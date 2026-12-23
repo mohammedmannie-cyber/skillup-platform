@@ -374,3 +374,24 @@
 .workshop-cancel{background:#fff!important;border:1px solid #e4e8ee!important;color:#687386!important;font-size:11px;padding:8px 12px!important}
 .workshop-note{font-size:11px;color:#8791a2;line-height:1.5;margin-top:18px}
 @media(max-width:620px){.workshops-hero{padding:20px}.workshops-hero h2{font-size:23px}.workshops-hero-icon{width:48px;height:48px;flex-basis:48px}.workshop-form-grid{grid-template-columns:1fr}.workshop-card{gap:11px;padding:13px}.workshop-card-date{width:48px;flex-basis:48px}.workshop-card h4{font-size:16px}.workshop-card-meta{align-items:flex-start;flex-direction:column;gap:6px}.workshop-list-heading{align-items:flex-start}}
+
+/* Teacher workshop management dashboard */
+.my-workshops-panel{margin:24px 0 28px;padding:20px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.my-workshops-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.my-workshops-heading h3{margin:0 0 5px;color:var(--navy)}
+.my-workshops-heading p{margin:0;color:var(--muted);font-size:12px}
+.my-workshops-heading>span{white-space:nowrap;border-radius:18px;padding:6px 10px;background:#f4f6fa;color:#59667a;font-size:11px;font-weight:800}
+.my-workshops-list{display:grid;gap:10px}
+.my-workshop-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #e9edf3;border-radius:12px}
+.my-workshop-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.my-workshop-info>b{color:var(--navy);font-size:14px}
+.my-workshop-info>small,.my-workshop-info>span{color:var(--muted);font-size:11px}
+.my-workshop-status{font-weight:800;text-transform:capitalize}
+.my-workshop-status.published{color:#16815a}.my-workshop-status.cancelled{color:#b53c3c}.my-workshop-status.completed{color:#69758a}
+.my-workshop-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.my-workshop-actions button,.workshop-form-actions button{border:1px solid var(--line);border-radius:20px;padding:8px 11px;background:#f7f9fc;color:var(--navy);font-size:11px;font-weight:800}
+.my-workshop-actions .my-workshop-cancel{background:#fff;color:#a13a3a;border-color:#f0d7d7}
+.workshop-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.workshop-form-actions .learn-primary{margin:0}
+.workshop-form-actions .workshop-edit-cancel{padding:11px 15px}
+@media(max-width:620px){.my-workshops-panel{padding:15px}.my-workshop-row{align-items:flex-start;flex-direction:column}.my-workshop-actions{justify-content:flex-start;width:100%}.my-workshop-actions button{min-height:38px}.my-workshops-heading{align-items:center}}
