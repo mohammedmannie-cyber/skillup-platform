@@ -538,3 +538,12 @@ h1{line-height:1.15}
   .course-info p{font-size:12px}
   .course-bottom strong{font-size:17px}
 }
+
+
+/* Course cover image fix: preserve image proportions and fill the card cleanly. */
+.course-art{position:relative;display:block;overflow:hidden;isolation:isolate}
+.course-art>img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;z-index:0}
+.course-art>span,.course-art>small{z-index:1;padding:7px 10px;border-radius:8px;background:#101b35d9;color:#fff;text-shadow:none}
+.course-art>span{top:12px;left:12px}
+.course-art>small{bottom:12px;right:12px}
+.course-art:not(:has(>img)){display:flex;align-items:center;justify-content:center}
