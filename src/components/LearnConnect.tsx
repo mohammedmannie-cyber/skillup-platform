@@ -10,7 +10,7 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
  const loadWorkshops=async()=>{
   if(!supabase)return;
   const [w,r,a]=await Promise.all([
-   supabase.from("workshops").select("id,host_id,title,description,scheduled_start,duration_minutes,capacity,status,created_at").order("scheduled_start",{ascending:true}).limit(100),
+   supabase.from("workshops").select("id,host_id,title,description,scheduled_start,duration_minutes,capacity,registered_count,status,created_at").order("scheduled_start",{ascending:true}).limit(100),
    supabase.from("workshop_registrations").select("workshop_id,user_id,status").eq("user_id",userId),
    supabase.from("teacher_applications").select("status").eq("user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle()
   ]);
@@ -18,12 +18,7 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
   if(r.error)setError("Workshop registrations: "+r.error.message);
   setWorkshopTeacherApproved(a.data?.status==="approved");
   const rows=w.data||[],regs=r.data||[];
-  const counts=await Promise.all(rows.map(async(item:any)=>{
-   const {count}=await supabase!.from("workshop_registrations").select("id",{count:"exact",head:true}).eq("workshop_id",item.id).eq("status","registered");
-   return [item.id,count||0] as const;
-  }));
-  const countMap=Object.fromEntries(counts);
-  setWorkshops(rows.map((item:any)=>({...item,registered_count:countMap[item.id]||0})));
+  setWorkshops(rows);
   setMyWorkshopIds(regs.filter((x:any)=>x.status==="registered").map((x:any)=>x.workshop_id));
  };
  const createWorkshop=async()=>{
@@ -40,7 +35,7 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
  const registerWorkshop=async(workshop:any)=>{
   if(!supabase||workshopBusy)return;
   setWorkshopBusy(true);setError("");
-  const {error:e}=await supabase.from("workshop_registrations").insert({workshop_id:workshop.id,user_id:userId,status:"registered"});
+  const {error:e}=await supabase.from("workshop_registrations").upsert({workshop_id:workshop.id,user_id:userId,status:"registered"},{onConflict:"workshop_id,user_id"});
   if(e)setError(e.code==="23505"?"You are already registered for this workshop.":e.message);
   else await loadWorkshops();
   setWorkshopBusy(false);
