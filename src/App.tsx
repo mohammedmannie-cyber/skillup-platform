@@ -37,7 +37,7 @@ export default function App(){
  const {data:v,error}=await supabase.from("videos").select("id,user_id,creator_name,title,description,category,storage_path,created_at").eq("status","published").order("created_at",{ascending:false});
  if(!alive)return;if(error)showNotice("Videos: "+error.message);const rows=v||[];setVideos(rows.map(x=>({...x,video_url:supabase!.storage.from("skillup-videos").getPublicUrl(x.storage_path).data.publicUrl,like_count:0,comment_count:0})));setFeedLoading(false);
  const ids=rows.map(x=>x.id);const [c,p,a,mc,followers,following,likes,mylikes,mysaves,comments]=await Promise.all([
- supabase.from("courses").select("id,teacher_id,title,description,category,level,language,price_cents,currency,status,cover_image_url,duration_minutes,published_at").eq("status","published").order("published_at",{ascending:false}),
+ supabase.from("courses").select("id,teacher_id,title,description,category,level,language,price_cents,currency,pricing_options,status,cover_image_url,duration_minutes,published_at").eq("status","published").order("published_at",{ascending:false}),
  supabase.from("profiles").select("id,full_name,avatar_url,bio,country,city,learning_interests,learning_goals,public_profile").eq("id",userId).maybeSingle(),
  supabase.from("achievements").select("id,title,description,badge_key,awarded_at").eq("user_id",userId).order("awarded_at",{ascending:false}),
  supabase.from("courses").select("id,title,category,status,price_cents,currency,duration_minutes").eq("teacher_id",userId),
