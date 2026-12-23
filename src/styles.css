@@ -457,3 +457,84 @@
  .profile-card .profile-avatar{width:70px;height:90px;flex:0 0 70px;min-width:70px;min-height:90px;border-radius:8px;}
  .profile-card .profile-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:8px;}
 }
+
+
+/* SKILLUP visual polish: larger, clearer, iPhone-first UI.
+   Presentation-only overrides; preserve existing components and behavior. */
+:root{font-size:17px}
+body{font-size:16px;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-size:inherit}
+button{min-height:44px}
+.button,.gold-button,.outline-button,.auth-submit{min-height:50px;padding:14px 21px;font-size:15px}
+h1{line-height:1.15}
+.section-heading h2,.section h2,.page-section h2{font-size:clamp(27px,3vw,34px)}
+.page-title{font-size:clamp(38px,5vw,52px)}
+.course-card{border-radius:19px;box-shadow:0 8px 24px #102b500d}
+.course-art{height:190px}
+.course-art span,.video-tag{font-size:11px}
+.course-info{padding:20px}
+.course-info h3{font-size:19px;line-height:1.35}
+.course-info p{font-size:14px;line-height:1.55}
+.course-meta{font-size:12px}
+.course-bottom strong{font-size:21px}
+.small-button{min-height:42px;padding:10px 14px;font-size:13px}
+.search-box{min-height:54px}
+.chips span{font-size:14px;padding:10px 16px}
+.profile-links div{font-size:16px;min-height:58px}
+.auth-card h1{font-size:34px}
+.auth-card label{font-size:14px}
+.auth-card input{min-height:50px;font-size:16px}
+.notice,.empty-state{font-size:14px}
+@media(max-width:620px){
+  :root{font-size:17px}
+  body{font-size:16px}
+  .main-content{padding-left:5%;padding-right:5%}
+  .section,.page-section{padding:36px 0}
+  .section-heading h2,.section h2,.page-section h2{font-size:29px}
+  .page-title{font-size:40px;line-height:1.12}
+  .hero h1{font-size:clamp(38px,10vw,46px)}
+  .hero p{font-size:16px;line-height:1.65}
+  .hero-actions .button{font-size:14px;min-height:48px;padding:12px 17px}
+  .course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .course-card{border-radius:18px}
+  .course-art{height:clamp(145px,39vw,190px)}
+  .course-info{padding:14px}
+  .course-info h3{font-size:17px;line-height:1.3;margin:10px 0}
+  .course-info p{font-size:13px;line-height:1.45;margin-bottom:13px}
+  .course-meta{font-size:11px}
+  .course-bottom{align-items:center;gap:6px;padding-top:12px}
+  .course-bottom strong{font-size:19px}
+  .small-button{font-size:12px;min-height:42px;padding:9px 11px}
+  .callout{padding:24px;border-radius:20px}
+  .callout h2{font-size:26px}
+  .callout p{font-size:15px;line-height:1.6}
+  .callout .button{font-size:14px;min-height:48px}
+  .chips{gap:9px;margin-bottom:28px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+  .chips span{white-space:nowrap;font-size:14px;padding:11px 17px}
+  .search-box{min-height:54px;font-size:16px}
+  .create-grid h2{font-size:23px!important}
+  .create-grid p,.create-panel .lead{font-size:15px;line-height:1.65}
+  .create-grid article{padding:22px}
+  .learning-summary strong{font-size:26px}
+  .learning-summary span{font-size:12px}
+  .profile-card h1{font-size:25px}
+  .profile-card p{font-size:14px;line-height:1.5}
+  .profile-links div{font-size:15px;min-height:60px}
+  .bottom-item{min-width:54px;padding:6px 9px}
+  .bottom-item small{font-size:11px}
+  .button,.gold-button,.outline-button,.auth-submit{font-size:15px;min-height:50px}
+  .auth-card{padding:30px 23px}
+  .auth-card h1{font-size:32px}
+  .auth-intro{font-size:15px;line-height:1.55}
+  .auth-card label{font-size:14px}
+  .auth-card input{min-height:52px;font-size:16px}
+  .video-pick-panel h2{font-size:27px}
+  .video-pick-panel p{font-size:14px;line-height:1.55}
+}
+@media(max-width:380px){
+  .course-grid{gap:9px}
+  .course-info{padding:11px}
+  .course-info h3{font-size:15px}
+  .course-info p{font-size:12px}
+  .course-bottom strong{font-size:17px}
+}
