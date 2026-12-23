@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Camera, CheckCircle2, FileText, UserRound } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle2, FileText } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Props={userId:string;email:string;onBack:()=>void};
