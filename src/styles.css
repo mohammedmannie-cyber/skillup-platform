@@ -589,3 +589,7 @@ h1{line-height:1.15}
 .admin-application-card>small{color:var(--muted,#667085)}
 .admin-review-note-display{padding:12px;background:#f8fafc;border-radius:10px}
 @media(max-width:560px){.admin-application-card{padding:15px}.admin-application-top{flex-direction:column}.admin-review-actions>*{flex:1}.admin-document-links a,.admin-document-links .missing-document{font-size:13px}}
+
+
+/* Flexible teacher course pricing and student access selection */
+.course-pricing-options{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:14px;background:#fbfcfe;margin:16px 0}.course-pricing-options h3{margin:0;color:var(--navy);font-size:18px}.course-pricing-options>p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.pricing-option-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #edf0f4}.pricing-choice{display:flex!important;align-items:center;gap:9px;font-size:14px!important;font-weight:600}.pricing-choice input{width:20px;min-height:20px;accent-color:#c69a35}.pricing-option-row>input{width:130px;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:9px}.course-pricing-options>label:last-child{display:grid;gap:6px}.course-access-select{display:grid;gap:7px;margin:12px 0;font-size:14px;font-weight:700;color:var(--navy)}.course-access-select select{min-height:48px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit}
