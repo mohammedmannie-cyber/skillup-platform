@@ -29,6 +29,8 @@ export default function LiveClassroom({userId}:Props){
  const [remoteCount,setRemoteCount]=useState(0);
  const [sessionType,setSessionType]=useState<"one_to_one"|"group_class">("one_to_one");
  const [maxStudents,setMaxStudents]=useState("5");
+ const [teacherApproved,setTeacherApproved]=useState(false);
+ const [approvalChecked,setApprovalChecked]=useState(false);
  const clientRef=useRef<IAgoraRTCClient|null>(null);
  const audioRef=useRef<IMicrophoneAudioTrack|null>(null);
  const videoRef=useRef<ICameraVideoTrack|null>(null);
@@ -39,10 +41,12 @@ export default function LiveClassroom({userId}:Props){
 
  const load=async()=>{
   if(!supabase)return;
-  const [s,b]=await Promise.all([
+  const [s,b,a]=await Promise.all([
    supabase.from("live_lesson_sessions").select("id,teacher_id,title,description,scheduled_start,duration_minutes,price_cents,currency,status,session_type,max_students").in("status",["scheduled","booked","in_progress"]).gte("scheduled_start",new Date(Date.now()-24*60*60*1000).toISOString()).order("scheduled_start",{ascending:true}).limit(40),
-   supabase.from("live_lesson_bookings").select("id,session_id,teacher_id,learner_id,status,payment_status,amount_cents,currency,created_at").or("teacher_id.eq."+userId+",learner_id.eq."+userId).order("created_at",{ascending:false}).limit(30)
+   supabase.from("live_lesson_bookings").select("id,session_id,teacher_id,learner_id,status,payment_status,amount_cents,currency,created_at").or("teacher_id.eq."+userId+",learner_id.eq."+userId).order("created_at",{ascending:false}).limit(30),
+   supabase.from("teacher_applications").select("status").eq("user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle()
   ]);
+  setTeacherApproved(a.data?.status==="approved");setApprovalChecked(true);
   if(s.error)setError(s.error.message);else setSessions(s.data||[]);
   if(b.error)setError(b.error.message);else setBookings(b.data||[]);
   const ids=Array.from(new Set([...(s.data||[]).map((x:any)=>x.teacher_id),...(b.data||[]).flatMap((x:any)=>[x.teacher_id,x.learner_id])]));
@@ -164,12 +168,13 @@ export default function LiveClassroom({userId}:Props){
    <div className="live-controls"><button onClick={()=>void toggleMic()}>{muted?<MicOff/>:<Mic/>}{muted?"Unmute":"Mute"}</button><button onClick={()=>void toggleCamera()}>{cameraOff?<VideoOff/>:<Video/>}{cameraOff?"Camera on":"Camera off"}</button><button onClick={()=>void switchCamera()} disabled={switchingCamera||cameraOff}><RefreshCw size={17}/>{switchingCamera?"Switching…":"Switch camera"}</button><button className="live-leave" onClick={()=>void leave()}><PhoneOff/> Leave class</button></div>
   </div>:<>
    <div className="live-intro"><div><span className="eyebrow">SKILLUP LIVE</span><h2>Live lessons</h2><p>Book a private lesson or join a group class with a teacher in the SKILLUP classroom.</p></div><div className="live-intro-icon"><Video size={34}/></div></div>
-   <div className="live-create-panel"><h3><CalendarDays size={19}/> Offer a live lesson</h3><p>Approved teachers can publish a private lesson or a group class.</p>
+   {teacherApproved&&<div className="live-create-panel"><h3><CalendarDays size={19}/> Offer a live lesson</h3><p>Approved teachers can publish a private lesson or a group class.</p>
     <div className="live-form-grid"><label>Lesson type<select value={sessionType} onChange={e=>setSessionType(e.target.value as "one_to_one"|"group_class")}><option value="one_to_one">One-to-one</option><option value="group_class">Group class</option></select></label>{sessionType==="group_class"&&<label>Maximum learners<select value={maxStudents} onChange={e=>setMaxStudents(e.target.value)}>{["2","3","4","5","8","10","15","20","30","50","100"].map(n=><option key={n} value={n}>{n} learners</option>)}</select></label>}<label>Lesson title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. English speaking practice"/></label><label>Start date and time<input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} min={new Date(Date.now()+60000).toISOString().slice(0,16)}/></label><label>Duration<select value={duration} onChange={e=>setDuration(e.target.value)}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option><option value="180">180 minutes</option></select></label><label>Price (USD)<input type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label></div>
     <label className="live-description">Lesson description<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="What will the student learn?"/></label><button className="learn-primary" disabled={busy} onClick={()=>void createSession()}>{busy?"Publishing…":"Publish lesson"}</button>
-   </div>
-   <div className="live-section-heading"><h3>Your published lessons</h3><button onClick={()=>void load()}>Refresh</button></div>
-   <div className="live-session-list">{sessions.filter(s=>s.teacher_id===userId).map(s=><article className="live-session-card" key={s.id}><div className="live-teacher-avatar"><Video/></div><div className="live-session-info"><b>{s.title}</b><span>{s.session_type==="group_class"?"Group class":"One-to-one"} · {s.status.replaceAll("_"," ")} · up to {s.max_students} learners</span><small><CalendarDays size={14}/> {new Date(s.scheduled_start).toLocaleString()} · {s.duration_minutes} min</small></div><div className="live-session-price">{s.price_cents?((s.price_cents/100).toFixed(2)+" "+(s.currency||"USD")):"Free"}</div></article>)}{!sessions.some(s=>s.teacher_id===userId)&&<p className="learn-empty">You have not published a lesson yet.</p>}</div>
+   </div>}
+   {!teacherApproved&&approvalChecked&&<div className="live-create-panel"><h3>Teacher approval required</h3><p>Only approved SKILLUP teachers can publish live lessons. You can still browse and book available classes.</p></div>}
+   {teacherApproved&&<><div className="live-section-heading"><h3>Your published lessons</h3><button onClick={()=>void load()}>Refresh</button></div>
+   <div className="live-session-list">{sessions.filter(s=>s.teacher_id===userId).map(s=><article className="live-session-card" key={s.id}><div className="live-teacher-avatar"><Video/></div><div className="live-session-info"><b>{s.title}</b><span>{s.session_type==="group_class"?"Group class":"One-to-one"} · {s.status.replaceAll("_"," ")} · up to {s.max_students} learners</span><small><CalendarDays size={14}/> {new Date(s.scheduled_start).toLocaleString()} · {s.duration_minutes} min</small></div><div className="live-session-price">{s.price_cents?((s.price_cents/100).toFixed(2)+" "+(s.currency||"USD")):"Free"}</div></article>)}{!sessions.some(s=>s.teacher_id===userId)&&<p className="learn-empty">You have not published a lesson yet.</p>}</div>}
    <div className="live-section-heading"><h3>👥 Group Classes</h3><button onClick={()=>void load()}>Refresh</button></div>
    <p className="live-section-help">Learn together with a teacher and other students. Choose a class below to reserve your place.</p>
    <div className="live-session-list">{sessions.filter(s=>s.teacher_id!==userId&&isGroupClassVisible(s)).map(s=><article className="live-session-card group-class-card" key={s.id}><div className="live-teacher-avatar"><UserRound/></div><div className="live-session-info"><b>{s.title}</b><span>{profiles[s.teacher_id]?.full_name||"SKILLUP teacher"} · Group class · Up to {s.max_students} learners</span><small><CalendarDays size={14}/> {new Date(s.scheduled_start).toLocaleString()} · {s.duration_minutes} min</small></div><div className="live-session-price">{s.price_cents?((s.price_cents/100).toFixed(2)+" "+(s.currency||"USD")):"Free"}<button disabled={busy} onClick={()=>void book(s)}>Join group class</button></div></article>)}{!sessions.some(s=>s.teacher_id!==userId&&s.session_type==="group_class"&&["scheduled","booked"].includes(s.status)&&new Date(s.scheduled_start).getTime()>now)&&<p className="learn-empty">No group classes are available yet. Check again later, or ask a teacher to publish one.</p>}</div>
