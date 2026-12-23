@@ -9,7 +9,7 @@ import Notifications from "./components/Notifications";
 import TeacherApplication from "./components/TeacherApplication";
 import { Award, Bookmark, BookOpen, Compass, Heart, House, MessageCircle, Plus, Search, Share2, UserRound, Volume2, VolumeX, Menu, X, ChevronRight, GraduationCap, Pencil, Check } from "lucide-react";
 
-type Tab="Home"|"Explore"|"Upload"|"Messages"|"Profile"|"Teacher";
+type Tab="Home"|"Explore"|"Upload"|"Messages"|"Profile"|"Teacher"|"Admin";
 type Course=any;
 async function makeProfilePassportPhoto(file:File):Promise<File>{
  const bitmap=await createImageBitmap(file);const ratio=7/9;let sw=bitmap.width,sh=bitmap.height,sx=0,sy=0;
