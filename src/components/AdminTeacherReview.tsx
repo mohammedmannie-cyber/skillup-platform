@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {ArrowLeft,CheckCircle2,Clock,FileText,RefreshCw,ShieldCheck,XCircle} from "lucide-react";
+import {ArrowLeft,CheckCircle2,Clock,FileText,RefreshCw,XCircle} from "lucide-react";
 import {supabase} from "../lib/supabase";
 type Application={id:string;user_id:string;full_name:string|null;email:string|null;country:string;city:string;expertise:string;experience:string;portfolio_url:string|null;status:string;created_at:string;review_note:string|null;passport_photo_path:string|null;id_front_path:string|null;id_back_path:string|null;cv_path:string|null};
 type Props={onBack:()=>void};
