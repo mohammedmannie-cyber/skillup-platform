@@ -547,3 +547,13 @@ h1{line-height:1.15}
 .course-art>span{top:12px;left:12px}
 .course-art>small{bottom:12px;right:12px}
 .course-art:not(:has(>img)){display:flex;align-items:center;justify-content:center}
+
+
+/* Compact course thumbnails: keep the photo secondary to course information. */
+.course-art{height:150px}
+@media(max-width:620px){
+  .course-art{height:112px}
+}
+@media(max-width:380px){
+  .course-art{height:100px}
+}
