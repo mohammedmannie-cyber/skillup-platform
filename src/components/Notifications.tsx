@@ -16,6 +16,8 @@ export default function Notifications({ userId }: { userId: string }) {
 
   const load = useCallback(async () => {
     if (!supabase || !userId) return;
+    // Deliver queued important email alerts for this signed-in account.
+    void supabase.functions.invoke("send-notification-emails", { body: {} });
     const { data, error } = await supabase.from("notifications")
       .select("id,type,title,body,target_type,target_id,read_at,created_at")
       .eq("user_id", userId).order("created_at", { ascending: false }).limit(40);
