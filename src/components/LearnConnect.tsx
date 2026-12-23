@@ -14,6 +14,9 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
  const [workshopDuration,setWorkshopDuration]=useState("60");
  const [workshopCapacity,setWorkshopCapacity]=useState("20");
  const [workshopBusy,setWorkshopBusy]=useState(false);
+ const [selectedWorkshop,setSelectedWorkshop]=useState<any>(null);
+ const [workshopParticipants,setWorkshopParticipants]=useState<any[]>([]);
+ const [participantsBusy,setParticipantsBusy]=useState(false);
  const recorderRef=useRef<MediaRecorder|null>(null),streamRef=useRef<MediaStream|null>(null),chunksRef=useRef<Blob[]>([]);
  const loadGroupDetails=async(group:any)=>{if(!supabase)return;setActiveGroup(group);setMobileGroupView("chat");setError("");const [m,i,msg]=await Promise.all([supabase.from("study_group_members").select("group_id,user_id,role,joined_at").eq("group_id",group.id),supabase.from("study_group_invitations").select("id,group_id,invitee_id,status,created_at").eq("group_id",group.id).order("created_at",{ascending:false}),supabase.from("study_group_messages").select("id,user_id,body,audio_url,message_type,created_at").eq("group_id",group.id).order("created_at",{ascending:true}).limit(100)]);if(m.error)setError(m.error.message);if(i.error)setError(i.error.message);if(msg.error)setError(msg.error.message);const members=m.data||[],invites=i.data||[],rawMessages=msg.data||[];const messages=await Promise.all(rawMessages.map(async(row:any)=>{if(!row.audio_url)return row;const {data:signed}=await supabase!.storage.from("voice-messages").createSignedUrl(row.audio_url,3600);return {...row,audioPlayback:signed?.signedUrl};}));setGroupMembers(members);setGroupInvites(invites);setGroupMessages(messages);const ids=Array.from(new Set([...members.map((x:any)=>x.user_id),...invites.map((x:any)=>x.invitee_id),...messages.map((x:any)=>x.user_id),group.owner_id].filter(Boolean)));if(ids.length){const {data:profiles,error:profileError}=await supabase.from("profiles").select("id,full_name,avatar_url").in("id",ids);if(profileError)setError("Could not load member names: "+profileError.message);setGroupProfiles(Object.fromEntries((profiles||[]).map((p:any)=>[p.id,p])));}};
  const loadWorkshops=async()=>{
@@ -29,6 +32,23 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
   const rows=w.data||[],regs=r.data||[];
   setWorkshops(rows);
   setMyWorkshopIds(regs.filter((x:any)=>x.status==="registered").map((x:any)=>x.workshop_id));
+ };
+ const loadWorkshopParticipants=async(workshop:any)=>{
+  if(!supabase||participantsBusy)return;
+  setSelectedWorkshop(workshop);setParticipantsBusy(true);setError("");
+  const {data:rows,error:e}=await supabase.from("workshop_registrations").select("id,user_id,status,registered_at").eq("workshop_id",workshop.id).eq("status","registered").order("registered_at",{ascending:true});
+  if(e){setError("Could not load workshop participants: "+e.message);setWorkshopParticipants([]);setParticipantsBusy(false);return;}
+  const registrations=rows||[];
+  const ids=registrations.map((row:any)=>row.user_id);
+  let profiles:any[]=[];
+  if(ids.length){
+   const {data:p,error:profileError}=await supabase.from("profiles").select("id,full_name,avatar_url").in("id",ids);
+   if(profileError)setError("Participants loaded, but some profile names could not be fetched: "+profileError.message);
+   profiles=p||[];
+  }
+  const byId=Object.fromEntries(profiles.map((p:any)=>[p.id,p]));
+  setWorkshopParticipants(registrations.map((row:any)=>({...row,profile:byId[row.user_id]||{}})));
+  setParticipantsBusy(false);
  };
  const createWorkshop=async()=>{
   if(!supabase||workshopBusy)return;
@@ -82,9 +102,13 @@ export default function LearnConnect({userId,onExploreCourses}:Props){
    <label className="workshop-description-field">What will participants learn?<textarea maxLength={3000} value={workshopDescription} onChange={e=>setWorkshopDescription(e.target.value)} placeholder="Describe the practical skills, activities and outcomes (at least 10 characters)."/></label><button className="learn-primary" disabled={workshopBusy} onClick={()=>void createWorkshop()}>{workshopBusy?"Publishing…":"Publish free workshop"}</button>
   </div>:<div className="workshop-teacher-note"><GraduationCap size={20}/><div><b>Want to host a workshop?</b><p>Workshop hosting is available to approved SKILLUP teachers. You can still browse and register for workshops.</p></div></div>}
   <div className="workshop-list-heading"><div><h3>Upcoming workshops</h3><p>Free to join · Limited places</p></div><button onClick={()=>void loadWorkshops()}><Search size={16}/> Refresh</button></div>
-  <div className="workshop-list">{workshops.filter(w=>w.status==="published"&&new Date(w.scheduled_start).getTime()+Number(w.duration_minutes)*60000>Date.now()).map(w=>{const mine=myWorkshopIds.includes(w.id),host=w.host_id===userId,full=w.registered_count>=w.capacity;return <article className="workshop-card" key={w.id}><div className="workshop-card-date"><b>{new Date(w.scheduled_start).toLocaleDateString([],{day:"2-digit"})}</b><span>{new Date(w.scheduled_start).toLocaleDateString([],{month:"short"})}</span></div><div className="workshop-card-main"><div className="workshop-card-top"><span className="workshop-free-tag">FREE WORKSHOP</span><span className="workshop-duration"><Clock size={13}/> {w.duration_minutes} min</span></div><h4>{w.title}</h4><p>{w.description}</p><div className="workshop-card-meta"><span><CalendarDays size={14}/> {new Date(w.scheduled_start).toLocaleString()}</span><span><Users size={14}/> {w.registered_count}/{w.capacity} registered</span></div><div className="workshop-card-actions">{host?<span className="workshop-host-label"><CheckCircle2 size={16}/> Your workshop</span>:mine?<><span className="workshop-registered"><CheckCircle2 size={16}/> Registered</span><button className="workshop-cancel" disabled={workshopBusy} onClick={()=>void cancelWorkshopRegistration(w)}>Cancel registration</button></>:<button disabled={workshopBusy||full} onClick={()=>void registerWorkshop(w)}>{full?"Workshop full":"Register for free"}</button>}</div></div></article>;})}
+  <div className="workshop-list">{workshops.filter(w=>w.status==="published"&&new Date(w.scheduled_start).getTime()+Number(w.duration_minutes)*60000>Date.now()).map(w=>{const mine=myWorkshopIds.includes(w.id),host=w.host_id===userId,full=w.registered_count>=w.capacity;return <article className="workshop-card" key={w.id}><div className="workshop-card-date"><b>{new Date(w.scheduled_start).toLocaleDateString([],{day:"2-digit"})}</b><span>{new Date(w.scheduled_start).toLocaleDateString([],{month:"short"})}</span></div><div className="workshop-card-main"><div className="workshop-card-top"><span className="workshop-free-tag">FREE WORKSHOP</span><span className="workshop-duration"><Clock size={13}/> {w.duration_minutes} min</span></div><h4>{w.title}</h4><p>{w.description}</p><div className="workshop-card-meta"><span><CalendarDays size={14}/> {new Date(w.scheduled_start).toLocaleString()}</span><span><Users size={14}/> {w.registered_count}/{w.capacity} registered</span></div><div className="workshop-card-actions">{host?<><span className="workshop-host-label"><CheckCircle2 size={16}/> Your workshop</span><button type="button" className="workshop-manage-participants" onClick={()=>void loadWorkshopParticipants(w)}>View participants</button></>:mine?<><span className="workshop-registered"><CheckCircle2 size={16}/> Registered</span><button className="workshop-cancel" disabled={workshopBusy} onClick={()=>void cancelWorkshopRegistration(w)}>Cancel registration</button></>:<button disabled={workshopBusy||full} onClick={()=>void registerWorkshop(w)}>{full?"Workshop full":"Register for free"}</button>}</div></div></article>;})}
    {!workshops.some(w=>w.status==="published"&&new Date(w.scheduled_start).getTime()+Number(w.duration_minutes)*60000>Date.now())&&<p className="learn-empty">No upcoming workshops yet. Check again soon — approved teachers can publish the first one.</p>}
   </div>
+  {selectedWorkshop&&<div className="workshop-participants-panel">
+   <div className="workshop-participants-heading"><div><h3>Workshop participants</h3><p>{selectedWorkshop.title} · {workshopParticipants.length} registered</p></div><button type="button" onClick={()=>{setSelectedWorkshop(null);setWorkshopParticipants([]);}}>Close</button></div>
+   {participantsBusy?<p className="learn-empty">Loading participants…</p>:workshopParticipants.length? <div className="workshop-participants-list">{workshopParticipants.map((participant:any,index:number)=><div className="workshop-participant-row" key={participant.id}><span className="workshop-participant-number">{index+1}</span>{participant.profile?.avatar_url?<img src={participant.profile.avatar_url} alt="" className="workshop-participant-avatar"/>:<span className="workshop-participant-avatar workshop-participant-fallback">{(participant.profile?.full_name||"S").slice(0,1).toUpperCase()}</span>}<div><b>{participant.profile?.full_name||"SKILLUP learner"}</b><small>Registered {new Date(participant.registered_at).toLocaleString()}</small></div></div>)}</div>:<p className="learn-empty">No learners have registered yet.</p>}
+  </div>}
   <p className="workshop-note">Workshops are free in this first release. Live video rooms and paid workshop tickets can be added after the registration flow is tested.</p>
  </div>} {section==="Live"&&<LiveClassroom userId={userId}/>}
  {error&&<p className="upload-error">{error}</p>}</section>;
