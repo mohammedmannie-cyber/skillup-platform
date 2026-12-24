@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {BookOpen,CheckCircle2,Clock,FileText,Film,Loader2,Plus,Save,Trash2,UploadCloud} from "lucide-react";
+import {BookOpen,CheckCircle2,Clock,Loader2,Save,Trash2} from "lucide-react";
 import {supabase} from "../lib/supabase";
 
 type Lesson={id:string;course_id:string;teacher_id:string;title:string;content:string;video_path:string|null;video_url?:string|null;is_preview:boolean;position:number;duration_minutes:number};
