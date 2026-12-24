@@ -29,7 +29,7 @@ export default function TeacherDashboard({userId,onBack,onOpenCourses,onOpenMess
  },[userId]);
  useEffect(()=>{void load()},[load]);
  const courseName=(id:string)=>courses.find(c=>c.id===id)?.title||"Course";
- const submitForReview=async(course:any)=>{if(!supabase)return;setSubmittingCourse(course.id);setError("");const {error:e}=await supabase.from("courses").update({status:"pending_review",review_note:null}).eq("id",course.id).eq("teacher_id",userId).in("status",["draft","rejected"]);if(e)setError(e.message);else{setCourses(old=>old.map(c=>c.id===course.id?{...c,status:"pending_review"}:c));}setSubmittingCourse(null);};
+ const submitForReview=async(course:any)=>{if(!supabase)return;setSubmittingCourse(course.id);setError("");const {count,error:countError}=await supabase.from("course_lessons").select("id",{count:"exact",head:true}).eq("course_id",course.id).eq("teacher_id",userId);if(countError){setError(countError.message);setSubmittingCourse(null);return;}if(!count||count<1){setError("Add at least one lesson before submitting this course for admin review. Open Manage lessons first.");setSubmittingCourse(null);return;}const {error:e}=await supabase.from("courses").update({status:"pending_review",review_note:null}).eq("id",course.id).eq("teacher_id",userId).in("status",["draft","rejected"]);if(e)setError(e.message);else{setCourses(old=>old.map(c=>c.id===course.id?{...c,status:"pending_review"}:c));}setSubmittingCourse(null);};
  const tabs:Section[]=["Overview","Courses","Students","Live classes","Workshops"];
  return <section className="page-section teacher-dashboard">
   <button className="back-button" onClick={onBack}><ArrowLeft size={18}/> Back</button>
