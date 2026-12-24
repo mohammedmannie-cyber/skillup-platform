@@ -647,3 +647,12 @@ h1{line-height:1.15}
 .course-student-progress b{font-size:13px;color:var(--navy)}
 .course-student-progress span{font-size:12px;color:var(--muted)}
 .course-student-progress progress{grid-column:1/-1;width:100%;height:8px;accent-color:#b58b3b}
+
+
+.teacher-student-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.teacher-student-summary article{display:flex;flex-direction:column;gap:5px;padding:16px;border:1px solid var(--border,#e6e8ee);border-radius:14px;background:var(--card,#fff)}
+.teacher-student-summary b{font-size:1.45rem}.teacher-student-summary span{font-size:.85rem;color:var(--muted,#687080)}
+.teacher-student-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.teacher-student-filters button{border:1px solid var(--border,#dfe3eb);border-radius:999px;padding:9px 14px;background:transparent;color:inherit}
+.teacher-student-filters button.active{background:var(--primary,#172b4d);color:white;border-color:var(--primary,#172b4d)}
+@media(max-width:600px){.teacher-student-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-student-summary article{padding:13px}}
