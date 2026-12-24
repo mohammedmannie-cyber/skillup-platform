@@ -1,0 +1,16 @@
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+type Report = { id:string; reporter_id:string; reported_role:string; reported_person_name:string; category:string; summary:string; conversation:any[]; ai_severity:string; status:string; admin_notes:string|null; created_at:string };
+export default function AdminReports() {
+  const [rows,setRows]=useState<Report[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [selected,setSelected]=useState<Report|null>(null);
+  const [notes,setNotes]=useState("");
+  const [saving,setSaving]=useState(false);
+  const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from("safety_reports").select("*").order("created_at",{ascending:false});if(error)setError(error.message);else setRows((data||[]) as Report[]);setLoading(false);};
+  useEffect(()=>{void load();},[]);
+  const update=async(status:string)=>{if(!supabase||!selected)return;setSaving(true);const {error}=await supabase.from("safety_reports").update({status,admin_notes:notes,updated_at:new Date().toISOString()}).eq("id",selected.id);if(error)setError(error.message);else{setSelected(null);await load();}setSaving(false);};
+  return <section className="page-section admin-reports-page"><span className="eyebrow">ADMIN SAFETY CENTRE</span><h1>Safety reports</h1><p>Review AI-assisted reports. AI suggestions are not findings; investigate fairly before taking action.</p>{error&&<p className="safety-report-error">{error}</p>}{loading?<p>Loading reports…</p>:!rows.length?<p className="empty-state">No safety reports have been submitted.</p>:<div className="admin-report-list">{rows.map(r=><button key={r.id} className="admin-report-card" onClick={()=>{setSelected(r);setNotes(r.admin_notes||"");}}><span className={"report-status "+r.status}>{r.status.replace("_"," ")}</span><b>{r.reported_person_name} · {r.reported_role}</b><span>{r.category.replaceAll("_"," ")} · Suggested {r.ai_severity} priority</span><small>{new Date(r.created_at).toLocaleString()}</small><p>{r.summary}</p></button>)}</div>}{selected&&<div className="admin-report-detail"><button className="back-button" onClick={()=>setSelected(null)}>← Back to reports</button><h2>Report details</h2><p><b>Reported member:</b> {selected.reported_person_name} ({selected.reported_role})</p><p><b>Reporter account ID:</b> {selected.reporter_id}</p><p><b>AI category / priority:</b> {selected.category} / {selected.ai_severity}</p><h3>AI summary (allegation)</h3><p>{selected.summary}</p><h3>Conversation</h3>{(selected.conversation||[]).map((m:any,i:number)=><p key={i}><b>{m.role==="assistant"?"Gemini":"Reporter"}:</b> {m.content}</p>)}<label>Admin notes<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4}/></label><div className="safety-report-actions"><button className="secondary-button" disabled={saving} onClick={()=>void update("reviewing")}>Mark reviewing</button><button className="secondary-button" disabled={saving} onClick={()=>void update("dismissed")}>Dismiss</button><button className="primary-button" disabled={saving} onClick={()=>void update("action_taken")}>Record action taken</button></div></div>}</section>;
+}
