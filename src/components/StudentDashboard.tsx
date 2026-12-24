@@ -5,7 +5,7 @@ import {supabase} from "../lib/supabase";
 type Props={userId:string;onOpenCourse:(course:any)=>void;onExploreCourses:()=>void};
 type Enrollment={id:string;course_id:string;status:string;access_option:any;access_expires_at:string|null;created_at:string;amount_cents:number;currency:string;course:any;completed:number;total:number};
 
-export default function StudentDashboard({userId,onOpenCourse,onOpenTeaching,onExploreCourses}:Props){
+export default function StudentDashboard({userId,onOpenCourse,onExploreCourses}:Props){
  const [rows,setRows]=useState<Enrollment[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
