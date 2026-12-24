@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useState} from "react";
-import {BookOpen,CheckCircle2,Clock,GraduationCap,Loader2,RefreshCw} from "lucide-react";
+import {BookOpen,CheckCircle2,Clock,Loader2,RefreshCw} from "lucide-react";
 import {supabase} from "../lib/supabase";
 
-type Props={userId:string;onOpenCourse:(course:any)=>void;onOpenTeaching:()=>void;onExploreCourses:()=>void};
+type Props={userId:string;onOpenCourse:(course:any)=>void;onExploreCourses:()=>void};
 type Enrollment={id:string;course_id:string;status:string;access_option:any;access_expires_at:string|null;created_at:string;amount_cents:number;currency:string;course:any;completed:number;total:number};
 
 export default function StudentDashboard({userId,onOpenCourse,onOpenTeaching,onExploreCourses}:Props){
@@ -39,6 +39,5 @@ export default function StudentDashboard({userId,onOpenCourse,onOpenTeaching,onE
   <div className="teacher-student-summary"><article><b>{activeRows.length}</b><span>Active courses</span></article><article><b>{rows.filter(r=>r.status==="awaiting_payment"||r.status==="pending_review").length}</b><span>Pending</span></article><article><b>{activeRows.reduce((n,r)=>n+r.completed,0)}</b><span>Lessons completed</span></article></div>
   {error&&<p className="upload-error" role="alert">{error}</p>}
   {loading?<p className="create-hint"><Loader2 size={16}/> Loading your learning dashboard…</p>:!rows.length?<div className="teacher-dashboard-empty"><BookOpen size={30}/><h2>Your learning journey starts here</h2><p>Explore courses, enroll, and your courses will appear here.</p><button className="learn-primary" onClick={onExploreCourses}>Explore courses</button></div>:<div className="teacher-course-list">{rows.map(r=>{const active=isActive(r);const pending=r.status==="awaiting_payment"||r.status==="pending_review";return <article key={r.id} className="student-course-card"><div>{r.course.cover_image_url&&<img src={r.course.cover_image_url} alt="" className="student-course-cover"/>}<b>{r.course.title}</b><span>{r.course.category||"Course"} · {r.completed}/{r.total} lessons completed</span>{active?<small className="upload-success"><CheckCircle2 size={14}/> Active access</small>:<small className="create-hint"><Clock size={14}/> {pending?"Awaiting payment / activation":r.status.replace(/_/g," ")}</small>}{r.access_expires_at&&<small>Access until {new Date(r.access_expires_at).toLocaleDateString()}</small>}</div><button className="small-button" disabled={!active} onClick={()=>onOpenCourse(r.course)}>{active?"Continue learning":"View status"}</button></article>;})}</div>}
-  <div className="teacher-dashboard-empty"><GraduationCap size={24}/><h2>Teaching?</h2><p>Approved teachers can manage their courses and learners in the teaching dashboard.</p><button className="small-button" onClick={onOpenTeaching}>Open Teacher Dashboard</button></div>
- </section>;
+  </section>;
 }
