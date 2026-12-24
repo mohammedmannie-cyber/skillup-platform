@@ -20,6 +20,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
  const [preview,setPreview]=useState(false);
  const [file,setFile]=useState<File|null>(null);
  const [signedUrls,setSignedUrls]=useState<Record<string,string>>({});
+ const [studentProgress,setStudentProgress]=useState<Array<{id:string;name:string;done:number}>>([]);
  const [selected,setSelected]=useState<string|null>(null);
 
  const load=useCallback(async()=>{
@@ -34,6 +35,18 @@ export default function CourseLessons({courseId,userId,mode}:Props){
   if(result.error){setError(result.error.message);setLoading(false);return;}
   const rows=(result.data||[]) as Lesson[];
   setLessons(rows);
+  if(mode==="teacher"){
+   const enrolled=await supabase.from("course_enrollments").select("student_id").eq("course_id",courseId).eq("status","active");
+   const learnerIds=[...new Set((enrolled.data||[]).map((x:any)=>x.student_id))];
+   if(learnerIds.length&&rows.length){
+    const [progressRows,profiles]=await Promise.all([
+     supabase.from("lesson_progress").select("learner_id,lesson_id").in("lesson_id",rows.map(l=>l.id)).in("learner_id",learnerIds),
+     supabase.from("profiles").select("id,full_name").in("id",learnerIds)
+    ]);
+    const names=Object.fromEntries((profiles.data||[]).map((p:any)=>[p.id,p.full_name||"SKILLUP student"]));
+    setStudentProgress(learnerIds.map(id=>({id,name:names[id]||"SKILLUP student",done:(progressRows.data||[]).filter((p:any)=>p.learner_id===id).length})));
+   }else setStudentProgress([]);
+  }
   if(mode==="student"){
    const visible=rows.filter(l=>l.is_preview||active);
    if(visible.length){
@@ -113,6 +126,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
     {mode==="teacher"&&<div className="course-lesson-actions"><button className="small-button" onClick={()=>startEdit(lesson)}><Save size={15}/> Edit</button><button className="small-button danger-button" disabled={busy} onClick={()=>void remove(lesson)}><Trash2 size={15}/> Delete</button></div>}
    </div>}
   </article>)}</div>}
+  {mode==="teacher"&&<div className="course-student-progress"><h4>Enrolled student progress</h4>{!studentProgress.length?<p className="create-hint">No activated students in this course yet.</p>:studentProgress.map(s=><div key={s.id}><b>{s.name}</b><span>{s.done} of {lessons.length} lessons completed</span><progress max={Math.max(lessons.length,1)} value={s.done}/></div>)}</div>}
   {mode==="student"&&!active&&<p className="course-locked-note"><Clock size={16}/> Full lessons unlock after your enrollment is activated and any required payment is verified.</p>}
  </section>;
 }
