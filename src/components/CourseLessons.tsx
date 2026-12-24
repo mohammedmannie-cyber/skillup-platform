@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {BookOpen,CheckCircle2,Clock,Loader2,Save,Trash2} from "lucide-react";
+import {BookOpen,CheckCircle2,Clock,Loader2,Save,Trash2,Sparkles} from "lucide-react";
 import {supabase} from "../lib/supabase";
 
 type Lesson={id:string;course_id:string;teacher_id:string;title:string;content:string;video_path:string|null;video_url?:string|null;is_preview:boolean;position:number;duration_minutes:number};
@@ -22,6 +22,9 @@ export default function CourseLessons({courseId,userId,mode}:Props){
  const [signedUrls,setSignedUrls]=useState<Record<string,string>>({});
  const [studentProgress,setStudentProgress]=useState<Array<{id:string;name:string;done:number}>>([]);
  const [selected,setSelected]=useState<string|null>(null);
+ const [reportBusy,setReportBusy]=useState<string|null>(null);
+ const [reports,setReports]=useState<Record<string,{headline:string;summary:string;strengths:string[];nextSteps:string[];dataNote:string}>>({});
+ const [reportError,setReportError]=useState("");
 
  const load=useCallback(async()=>{
   if(!supabase||!courseId||!userId)return;
@@ -102,6 +105,13 @@ export default function CourseLessons({courseId,userId,mode}:Props){
   else{if(lesson.video_path)await supabase.storage.from("course-lessons").remove([lesson.video_path]);setNotice("Lesson deleted.");await load();}
   setBusy(false);
  };
+ const generateStudentReport=async(studentId:string)=>{
+  if(!supabase)return;setReportBusy(studentId);setReportError("");
+  const result=await supabase.functions.invoke("student-progress-report",{body:{courseId,studentId}});
+  if(result.error||result.data?.error){setReportError(result.data?.error||result.error?.message||"Could not create the report.");}
+  else if(result.data?.report){setReports(old=>({...old,[studentId]:result.data.report}));}
+  setReportBusy(null);
+ };
  const markComplete=async(lesson:Lesson)=>{
   if(!supabase||!active)return;
   const result=await supabase.from("lesson_progress").upsert({learner_id:userId,lesson_id:lesson.id},{onConflict:"learner_id,lesson_id"});
@@ -129,7 +139,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
     {mode==="teacher"&&<div className="course-lesson-actions"><button className="small-button" onClick={()=>startEdit(lesson)}><Save size={15}/> Edit</button><button className="small-button danger-button" disabled={busy} onClick={()=>void remove(lesson)}><Trash2 size={15}/> Delete</button></div>}
    </div>}
   </article>)}</div>}
-  {mode==="teacher"&&<div className="course-student-progress"><h4>Enrolled student progress</h4>{!studentProgress.length?<p className="create-hint">No activated students in this course yet.</p>:studentProgress.map(s=><div key={s.id}><b>{s.name}</b><span>{s.done} of {lessons.length} lessons completed</span><progress max={Math.max(lessons.length,1)} value={s.done}/></div>)}</div>}
+  {mode==="teacher"&&<div className="course-student-progress"><h4>Enrolled student progress</h4>{reportError&&<p className="upload-error" role="alert">{reportError}</p>}{!studentProgress.length?<p className="create-hint">No activated students in this course yet.</p>:studentProgress.map(s=><div key={s.id} className="course-student-report-card"><b>{s.name}</b><span>{s.done} of {lessons.length} lessons completed</span><progress max={Math.max(lessons.length,1)} value={s.done}/><button className="small-button" disabled={reportBusy===s.id} onClick={()=>void generateStudentReport(s.id)}>{reportBusy===s.id?<Loader2 size={14}/>:<Sparkles size={14}/>} {reportBusy===s.id?"Creating report…":"Create AI progress report"}</button>{reports[s.id]&&<div className="course-ai-progress-report"><h5>{reports[s.id].headline}</h5><p>{reports[s.id].summary}</p>{!!reports[s.id].strengths.length&&<><b>Progress strengths</b><ul>{reports[s.id].strengths.map((x,i)=><li key={i}>{x}</li>)}</ul></>}{!!reports[s.id].nextSteps.length&&<><b>Recommended next steps</b><ul>{reports[s.id].nextSteps.map((x,i)=><li key={i}>{x}</li>)}</ul></>}<small>{reports[s.id].dataNote}</small></div>}</div>)}</div>}
   {mode==="student"&&!active&&<p className="course-locked-note"><Clock size={16}/> Full lessons unlock after your enrollment is activated and any required payment is verified.</p>}
  </section>;
 }
