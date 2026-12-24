@@ -12,7 +12,7 @@ async function compressCourseCover(file:File):Promise<File>{
   const context=canvas.getContext("2d");if(!context)throw new Error("Could not prepare the course cover image.");
   context.drawImage(image,0,0,canvas.width,canvas.height);
   const blob:Blob=await new Promise((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error("Could not compress the course cover image.")),"image/webp",0.78));
-  return new File([blob],file.name.replace(/\\.[^.]+$/,".webp"),{type:"image/webp",lastModified:Date.now()});
+  return new File([blob],file.name.replace(/\.[^.]+$/,".webp"),{type:"image/webp",lastModified:Date.now()});
  }finally{URL.revokeObjectURL(imageUrl);}
 }
 
