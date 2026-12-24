@@ -115,7 +115,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
  const markComplete=async(lesson:Lesson)=>{
   if(!supabase||!active)return;
   const result=await supabase.from("lesson_progress").upsert({learner_id:userId,lesson_id:lesson.id},{onConflict:"learner_id,lesson_id"});
-  if(result.error)setError(result.error.message);else setProgress(old=>old.includes(lesson.id)?old:[...old,lesson.id]);
+  if(result.error)setError(result.error.message);else{const next=[...new Set([...progress,lesson.id])];setProgress(next);if(lessons.length>0&&next.length>=lessons.length){const issued=await supabase.rpc("issue_course_certificate",{p_course_id:courseId});if(issued.error)setNotice("All lessons completed. Certificate issuance will be available after a refresh: "+issued.error.message);else setNotice("Congratulations! Your course certificate has been issued. Find it in your Student Dashboard.");}}
  };
  if(loading)return <p className="create-hint"><Loader2 size={16}/> Loading course lessons…</p>;
  const visible=mode==="student"?lessons.filter(l=>l.is_preview||active):lessons;
