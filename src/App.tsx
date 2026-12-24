@@ -9,11 +9,12 @@ import Messages from "./components/Messages";
 import Notifications from "./components/Notifications";
 import TeacherApplication from "./components/TeacherApplication";
 import TeacherDashboard from "./components/TeacherDashboard";
+import StudentDashboard from "./components/StudentDashboard";
 import Reporting from "./components/Reporting";
 import AdminReports from "./components/AdminReports";
 import { Award, Bookmark, BookOpen, Compass, Heart, House, MessageCircle, Plus, Search, Share2, UserRound, Volume2, VolumeX, Menu, X, ChevronRight, GraduationCap, Pencil, Check } from "lucide-react";
 
-type Tab="Home"|"Explore"|"Upload"|"Messages"|"Profile"|"Teacher"|"Teaching"|"Admin"|"Report"|"AdminReports";
+type Tab="Home"|"Explore"|"Dashboard"|"Upload"|"Messages"|"Profile"|"Teacher"|"Teaching"|"Admin"|"Report"|"AdminReports";
 type Course=any;
 async function makeProfilePassportPhoto(file:File):Promise<File>{
  const bitmap=await createImageBitmap(file);const ratio=7/9;let sw=bitmap.width,sh=bitmap.height,sx=0,sy=0;
@@ -36,7 +37,7 @@ export default function App(){
  useEffect(()=>{if(!supabase)return;let alive=true;supabase.auth.getSession().then(({data})=>{if(!alive)return;const u=data.session?.user;if(u){setUserId(u.id);setSignedInEmail(u.email||"");setIsAdmin(u.app_metadata?.role==="admin");setStarted(true);setAuthMode(null);}});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,session)=>{if(!alive)return;setUserId(session?.user.id||"");setSignedInEmail(session?.user.email||"");setIsAdmin(session?.user.app_metadata?.role==="admin");setStarted(!!session?.user);if(session?.user)setAuthMode(null);});return()=>{alive=false;subscription.unsubscribe();};},[]);
  useEffect(()=>{if(!authBusy){setAuthSlow(false);return;}const timer=window.setTimeout(()=>setAuthSlow(true),3000);return()=>window.clearTimeout(timer);},[authBusy]);
  const submitAuth=async(e:FormEvent)=>{e.preventDefault();if(authBusy)return;if(!navigator.onLine){setAuthError("No internet connection, try again");return;}if(!supabase){setAuthError("Supabase is not configured. Please contact support.");return;}setAuthBusy(true);setAuthSlow(false);setAuthError("");try{if(authMode==="signup"){const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:displayName}}});if(error)throw error;if(data.session&&data.user){setUserId(data.user.id);setSignedInEmail(data.user.email||"");setStarted(true);setActive("Home");setAuthMode(null);}else{setAuthMode("login");setAuthError("Check your email to confirm your account, then log in.");}}else{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setUserId(data.user.id);setSignedInEmail(data.user.email||"");setIsAdmin(data.user.app_metadata?.role==="admin");setActive("Home");setStarted(true);setAuthMode(null);}}catch(e){const message=e instanceof Error?e.message.toLowerCase():"";setAuthError(!navigator.onLine?"No internet connection, try again":message.includes("invalid login credentials")||message.includes("invalid credentials")||message.includes("email not confirmed")?"Wrong email or password":"Unable to log in. Please try again.");}finally{setAuthBusy(false);}};
- const nav=[{label:"Home" as Tab,icon:House},{label:"Explore" as Tab,icon:Compass},{label:"Upload" as Tab,icon:Plus},{label:"Messages" as Tab,icon:MessageCircle},{label:"Teaching" as Tab,icon:GraduationCap},{label:"Profile" as Tab,icon:UserRound}];
+ const nav=[{label:"Home" as Tab,icon:House},{label:"Explore" as Tab,icon:Compass},{label:"Dashboard" as Tab,icon:BookOpen},{label:"Upload" as Tab,icon:Plus},{label:"Messages" as Tab,icon:MessageCircle},{label:"Teaching" as Tab,icon:GraduationCap},{label:"Profile" as Tab,icon:UserRound}];
  useEffect(()=>{if(!supabase||!started||!userId)return;let alive=true;setFeedLoading(true);(async()=>{
  const {data:v,error}=await supabase.from("videos").select("id,user_id,creator_name,title,description,category,storage_path,created_at").eq("status","published").order("created_at",{ascending:false});
  if(!alive)return;if(error)showNotice("Videos: "+error.message);const rows=v||[];setVideos(rows.map(x=>({...x,video_url:supabase!.storage.from("skillup-videos").getPublicUrl(x.storage_path).data.publicUrl,like_count:0,comment_count:0})));setFeedLoading(false);
