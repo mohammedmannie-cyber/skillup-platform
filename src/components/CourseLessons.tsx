@@ -76,7 +76,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
  const save=async()=>{
   if(!supabase)return;
   if(title.trim().length<2){setError("Please enter a lesson title.");return;}
-  if(file&&(!["video/mp4","video/webm","video/quicktime","application/pdf"].includes(file.type)||file.size>100*1024*1024)){setError("Choose an MP4, WebM, MOV or PDF file under 100 MB.");return;}
+  if(file&&(!["video/mp4","video/webm","video/quicktime","application/pdf","image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>100*1024*1024)){setError("Choose an MP4, WebM, MOV, PDF, JPG, PNG, WebP or GIF file under 100 MB.");return;}
   setBusy(true);setError("");setNotice("");
   let videoPath=editing?.video_path||null;
   try{
@@ -126,7 +126,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
    <h4>{editing?"Edit lesson":"Add a lesson"}</h4>
    <label>Lesson title<input value={title} maxLength={140} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Introduction to the topic"/></label>
    <label>Lesson notes / description<textarea value={content} maxLength={20000} onChange={e=>setContent(e.target.value)} rows={4} placeholder="Write the lesson content or instructions…"/></label>
-   <label>Video or PDF (optional)<input type="file" accept="video/mp4,video/webm,video/quicktime,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+   <label>Lesson attachment — video, image or PDF (optional)<input type="file" accept="video/mp4,video/webm,video/quicktime,application/pdf,image/jpeg,image/png,image/webp,image/gif" onChange={e=>setFile(e.target.files?.[0]||null)}/><small>Upload a video, JPG, PNG, WebP, GIF or PDF. You can also write a text-only lesson above.</small></label>
    {editing?.video_path&&!file&&<small>Existing lesson file is saved. Choose a new file to replace it.</small>}
    <label>Duration in minutes<input type="number" min="0" max="600" value={duration} onChange={e=>setDuration(e.target.value)}/></label>
    <label className="course-lesson-preview"><input type="checkbox" checked={preview} onChange={e=>setPreview(e.target.checked)}/> Free preview lesson (visible before enrollment)</label>
@@ -134,7 +134,7 @@ export default function CourseLessons({courseId,userId,mode}:Props){
   </div>}
   {!visible.length?<p className="empty-state">{mode==="teacher"?"No lessons yet. Add your first lesson above.":"No preview lessons are available yet."}</p>:<div className="course-lesson-list">{visible.map(lesson=><article className="course-lesson-row" key={lesson.id}>
    <button className="course-lesson-open" onClick={()=>setSelected(selected===lesson.id?null:lesson.id)}><span className="course-lesson-number">{String(lesson.position).padStart(2,"0")}</span><span className="course-lesson-title"><b>{lesson.title}</b><small>{lesson.duration_minutes?lesson.duration_minutes+" min":"Lesson"} {lesson.is_preview?"· Free preview":""}</small></span>{progress.includes(lesson.id)&&<CheckCircle2 size={18} color="#21834b"/>}<span>{selected===lesson.id?"−":"+"}</span></button>
-   {selected===lesson.id&&<div className="course-lesson-body">{lesson.content&&<p>{lesson.content}</p>}{lesson.video_path&&signedUrls[lesson.video_path]&&<video src={signedUrls[lesson.video_path]} controls playsInline preload="metadata"/>}{lesson.video_url&&lesson.is_preview&&!lesson.video_path&&<p className="create-hint">This lesson uses an older video link. The teacher can replace it with a private upload.</p>}{lesson.video_path&&!signedUrls[lesson.video_path]&&<p className="create-hint">The lesson file is unavailable or your access is not active.</p>}
+   {selected===lesson.id&&<div className="course-lesson-body">{lesson.content&&<p>{lesson.content}</p>}{lesson.video_path&&signedUrls[lesson.video_path]&&(()=>{const ext=lesson.video_path.split(".").pop()?.toLowerCase();if(["jpg","jpeg","png","webp","gif"].includes(ext||""))return <img className="course-lesson-image" src={signedUrls[lesson.video_path]} alt={lesson.title}/>;if(ext==="pdf")return <iframe className="course-lesson-pdf" src={signedUrls[lesson.video_path]} title={lesson.title}/>;return <video src={signedUrls[lesson.video_path]} controls playsInline preload="metadata"/>})()}{lesson.video_url&&lesson.is_preview&&!lesson.video_path&&<p className="create-hint">This lesson uses an older video link. The teacher can replace it with a private upload.</p>}{lesson.video_path&&!signedUrls[lesson.video_path]&&<p className="create-hint">The lesson file is unavailable or your access is not active.</p>}
     {mode==="student"&&active&&!progress.includes(lesson.id)&&<button className="small-button" onClick={()=>void markComplete(lesson)}><CheckCircle2 size={15}/> Mark complete</button>}
     {mode==="teacher"&&<div className="course-lesson-actions"><button className="small-button" onClick={()=>startEdit(lesson)}><Save size={15}/> Edit</button><button className="small-button danger-button" disabled={busy} onClick={()=>void remove(lesson)}><Trash2 size={15}/> Delete</button></div>}
    </div>}
