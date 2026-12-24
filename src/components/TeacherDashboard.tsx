@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {ArrowLeft,BookOpen,Users,Clock,RefreshCw,GraduationCap,Video,PlusCircle,CalendarDays,MessageCircle,LayoutDashboard} from "lucide-react";
+import {ArrowLeft,BookOpen,Users,Clock,RefreshCw,GraduationCap,Video,PlusCircle,CalendarDays,MessageCircle} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import LiveClassroom from "./LiveClassroom";
 type Props={userId:string;onBack:()=>void;onOpenCourses:()=>void;onOpenMessages:()=>void;onOpenWorkshops:()=>void};
