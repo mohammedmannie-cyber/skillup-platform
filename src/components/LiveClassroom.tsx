@@ -44,7 +44,7 @@ export default function LiveClassroom({userId}:Props){
 
  const load=async()=>{
   if(!supabase)return;
-  const [s,b,a]=await Promise.all([
+  const [s,b,a,tc,ce]=await Promise.all([
    supabase.from("live_lesson_sessions").select("id,teacher_id,course_id,title,description,scheduled_start,duration_minutes,price_cents,currency,status,session_type,max_students").in("status",["scheduled","booked","in_progress","completed","cancelled"]).order("scheduled_start",{ascending:true}).limit(200),
    supabase.from("live_lesson_bookings").select("id,session_id,teacher_id,learner_id,status,payment_status,amount_cents,currency,created_at").or("teacher_id.eq."+userId+",learner_id.eq."+userId).order("created_at",{ascending:false}).limit(200),
    supabase.from("teacher_applications").select("status").eq("user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle(),
