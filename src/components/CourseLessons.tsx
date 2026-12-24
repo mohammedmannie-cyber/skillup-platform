@@ -26,11 +26,14 @@ export default function CourseLessons({courseId,userId,mode}:Props){
  const load=useCallback(async()=>{
   if(!supabase||!courseId||!userId)return;
   setLoading(true);setError("");
+  let hasAccess=mode==="teacher";
   if(mode==="student"){
    const enrollment=await supabase.from("course_enrollments").select("status,access_expires_at").eq("course_id",courseId).eq("student_id",userId).maybeSingle();
+   if(enrollment.error){setError(enrollment.error.message);setLoading(false);return;}
    const row=enrollment.data;
-   setActive(row?.status==="active"&&(!row.access_expires_at||new Date(row.access_expires_at).getTime()>Date.now()));
-  }else setActive(true);
+   hasAccess=row?.status==="active"&&(!row.access_expires_at||new Date(row.access_expires_at).getTime()>Date.now());
+  }
+  setActive(hasAccess);
   const result=await supabase.from("course_lessons").select("id,course_id,teacher_id,title,content,video_path,video_url,is_preview,position,duration_minutes").eq("course_id",courseId).order("position");
   if(result.error){setError(result.error.message);setLoading(false);return;}
   const rows=(result.data||[]) as Lesson[];
@@ -48,20 +51,20 @@ export default function CourseLessons({courseId,userId,mode}:Props){
    }else setStudentProgress([]);
   }
   if(mode==="student"){
-   const visible=rows.filter(l=>l.is_preview||active);
+   const visible=rows.filter(l=>l.is_preview||hasAccess);
    if(visible.length){
     const ids=visible.map(l=>l.id);
     const p=await supabase.from("lesson_progress").select("lesson_id").eq("learner_id",userId).in("lesson_id",ids);
     setProgress((p.data||[]).map((x:any)=>x.lesson_id));
    }
-   const paths=rows.filter(l=>(l.is_preview||active)&&l.video_path).map(l=>l.video_path as string);
+   const paths=rows.filter(l=>(l.is_preview||hasAccess)&&l.video_path).map(l=>l.video_path as string);
    if(paths.length){
     const signed=await supabase.storage.from("course-lessons").createSignedUrls(paths,3600);
     if(!signed.error){const map:Record<string,string>={};(signed.data||[]).forEach((x:any)=>{if(x.path&&x.signedUrl)map[x.path]=x.signedUrl});setSignedUrls(map);}
    }
   }
   setLoading(false);
- },[courseId,userId,mode,active]);
+ },[courseId,userId,mode]);
 
  useEffect(()=>{void load();},[load]);
 
