@@ -68,6 +68,7 @@ export default function App(){
  {menuOpen&&<div className="mobile-menu">{nav.map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMenuOpen(false);}}><Icon/>{label}</button>)}</div>}
  <main className="main-content">
  {active==="Upload"&&<CreateScreen userId={userId} onBack={()=>setActive("Home")} onPosted={(kind)=>{showNotice("Your content has been saved.");if(kind==="video"){setFeedRefreshKey(value=>value+1);setActive("Home");}}}/>}
+ {active==="Dashboard"&&<StudentDashboard userId={userId} onOpenCourse={(course)=>{setSelectedCourse(course);setActive("Explore");}} onOpenTeaching={()=>setActive("Teaching")} onExploreCourses={()=>{setSelectedCourse(null);setActive("Explore");}}/>}
  {active==="Messages"&&<Messages userId={userId}/>}
  {active==="Teacher"&&<TeacherApplication userId={userId} email={signedInEmail} onBack={()=>setActive("Profile")}/>}
  {active==="Teaching"&&<TeacherDashboard userId={userId} onBack={()=>setActive("Profile")} onOpenCourses={()=>setActive("Upload")} onOpenMessages={()=>setActive("Messages")} onOpenWorkshops={()=>{setActive("Explore");setLearnMode(true);}}/>}
